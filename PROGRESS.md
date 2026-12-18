@@ -287,6 +287,20 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - The canvas sets `touch-action: pinch-zoom`, so the browser doesn't treat swipes as pull-to-refresh but pinch-zoom
   still works.
 
+## 16. Client work, and the first prototype (Dec 18)
+
+- Added a ninth card, "Client work", for freelance sites. Its first entry is AAJ Music, a new site for pianist and
+  musical director Alex Alessandroni Jr., built in its own repo (Astro). Until his domain is live, the built site is
+  copied into `public/prototypes/aajmusic/` and the card's panel links to it.
+- The prototype embeds YouTube, Spotify and Calendly, which the site-wide CSP blocks by design. `_headers` now detaches
+  the CSP and Referrer-Policy for `/prototypes/*` (`! Header`) and gives each prototype its own CSP listing only what it
+  embeds. The rest of the site keeps the strict policy. Prototypes are also `noindex`.
+- YouTube embeds refuse to play when the page sends no referrer, so the prototype path uses
+  `strict-origin-when-cross-origin` rather than the site's `no-referrer`.
+- Astro inlines small scripts by default, which a no-inline-script CSP would block. The AAJ build sets
+  `assetsInlineLimit: 0` and `inlineStylesheets: "never"` so every script and stylesheet is a file.
+- Nine cards fit the arc at common desktop and phone sizes; only a narrow, near-square window clips the first card.
+
 ---
 
 ### Gotchas worth keeping

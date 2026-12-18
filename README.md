@@ -96,9 +96,27 @@ Then open <http://localhost:8000/>.
 | `public/*.glb` | Neo, his outfit variants, the car, the coin and props (meshopt + WebP) |
 | `public/vendor/` | Self-hosted three.js, meshopt decoder, Earth textures, font (licences in `LICENSES.txt`) |
 | `public/_headers`, `_redirects` | Security headers and redirects, applied by Cloudflare |
+| `public/prototypes/` | Client sites built in their own repos and copied in for preview (see below) |
 | `wrangler.jsonc` | Cloudflare config: serve `public/` as static assets (no server code) |
 | `PROGRESS.md` | The build log: decisions, dead ends and gotchas |
 | `docs/` | Screenshots for this README |
+
+## Client prototypes
+
+Client sites I build are previewed here until the client has a domain of their own, and are linked from the rooftop's "Client work" card.
+
+| Path | Site | Source |
+| --- | --- | --- |
+| `/prototypes/aajmusic/` | Alex Alessandroni Jr., pianist and musical director | [Neo-Land/AAJMusic](https://github.com/Neo-Land/AAJMusic) |
+
+Don't edit these files here; rebuild them from the source repo:
+
+```bash
+cd ../AAJMusic
+npm run build:prototype -- ../ThisIsNehemias/public/prototypes/aajmusic
+```
+
+In `public/_headers`, `/prototypes/*` is `noindex` and uses a referrer policy that YouTube embeds accept. Each prototype has its own CSP listing just the embeds it needs (YouTube, Spotify, Calendly…), and the rest of the site keeps its strict one.
 
 ## Lessons learned
 
