@@ -160,6 +160,8 @@ const SITE = {
       tags: ['Next.js', 'TypeScript', 'Supabase', 'PostgreSQL', 'Pixi.js'], live: 'https://gamify-life-amber.vercel.app', code: 'https://github.com/Neo-Land/Gamify-Life', image: '' },
     { title: 'AI Research Radar', blurb: 'Ask a question about AI and get a short brief built from 10,000 recent arXiv papers, with every claim cited to the paper it came from. I benchmarked nine retrieval setups on 40 test questions: hybrid search plus a reranker took top-1 accuracy from 42% with keywords alone to 75%. A separate model fact-checks each claim against its cited abstracts, and what it caught drove a prompt fix that raised claim faithfulness from 85% to 92%.',
       tags: ['Python', 'RAG', 'Claude API', 'Streamlit', 'Claude Code'], live: '', code: 'https://github.com/Neo-Land/ai-research-radar', image: '' },
+    { title: 'AAJ Music (client work)', blurb: 'A new website for Alex Alessandroni Jr., a pianist and musical director who has toured with Christina Aguilera, Pink, Nelly Furtado and Babyface. A static Astro site replacing a one-page Wix site: his story as a timeline, the new album with its videos, 40 tours, 86 TV appearances and 24 studio credits as searchable, filterable lists, and piano lessons booked in-page through Calendly. In preview here until his domain goes live.',
+      tags: ['Astro', 'TypeScript', 'Tailwind CSS', 'Cloudflare', 'Claude Code'], live: '/prototypes/aajmusic/', code: '', image: '' },
     { title: 'This website', blurb: 'An interactive three.js portfolio: a rigged 3D character, a hackathon-winner coin you flick into a shooting star, and a shadow-lit loft with a pinned globe. Character pipeline from AI image-to-3D (Tripo) through Mixamo rigging and Blender cleanup. Static on Cloudflare with self-hosted dependencies, a strict CSP, HSTS and no trackers.',
       tags: ['three.js', 'WebGL', 'Blender', 'Cloudflare'], live: '', code: '', image: '' },
     { title: 'ColorStack @ Montclair State', blurb: 'Chapter website and recognition proposal for a new ColorStack chapter, growing the pipeline of Black and Latinx students in computing on campus.',
@@ -207,22 +209,47 @@ document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => openFo
 document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => openFolio(b.dataset.go));
 folio.querySelector('[data-close]').onclick = () => folio.close();
 folio.addEventListener('click', (e) => { if (e.target === folio) folio.close(); });   // click outside the panel closes it
-// Straight in: visitors come from the rooftop, so the walk-and-flick intro stays hidden. The screen slices open
-// white (the flick's tear, across the middle) and the loft fades in once Neo is loaded.
-let neoReady; const neoLoaded = new Promise((r) => { neoReady = r; });
-skipEl.remove(); startEl.remove();
-renderer.domElement.style.visibility = 'hidden';
-(function slice(t0 = performance.now()) {
-  const rk = Math.min((performance.now() - t0) / 900, 1);
-  ripEl.style.display = 'block';
-  ripEl.style.height = `${(rk ** 2.2 * 2.2 * Math.hypot(innerWidth, innerHeight)).toFixed(1)}px`;
-  ripEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px) translate(-50%, -50%) rotate(-0.45rad)`;
-  if (rk < 1) return requestAnimationFrame(() => slice(t0));
-  whiteEl.style.transition = 'none'; whiteEl.style.opacity = 1; ripEl.remove();
-  neoLoaded.then(() => { state = 'white'; renderer.domElement.style.visibility = ''; enterRoom(); });
-})();
+let skipWanted = false;
+skipEl.onclick = () => skipIntro();
+function skipIntro() {                     // straight to the loft (for visitors in a hurry)
+  startEl.remove();
+  if (!neo) { skipWanted = true; skipEl.textContent = 'Loading…'; return; }
+  if (state === 'launch' || state === 'white') return;
+  state = 'white'; drag = null;
+  whiteEl.style.transition = 'opacity .5s'; whiteEl.style.opacity = 1;
+  introEl.classList.add('gone'); skipEl.classList.add('hide'); navEl.classList.remove('hide');
+  setTimeout(enterRoom, 500);
+}
 
+// ── Typed greeting (starts on page load) ──────────────────────────
+const GREETINGS = [
+  [['en', 'This is Nehemias'], ['it', 'Questo è Nehemias'], ['es', 'Este es Nehemias'], ['ja', 'こちらはネヘミアスです']],
+];
 const introEl = document.getElementById('intro');
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const caret = document.createElement('span'); caret.className = 'caret';
+  const lines = GREETINGS[0].map(([lang]) => {
+    const div = document.createElement('div'); div.lang = lang;
+    const txt = div.appendChild(document.createElement('span'));
+    introEl.appendChild(div); return txt;
+  });
+  const put = (i) => lines[i].parentNode.appendChild(caret);
+  async function type(set) {
+    for (let i = 0; i < set.length; i++) {
+      put(i);
+      if (quick) { lines[i].textContent = set[i][1]; continue; }
+      for (const ch of set[i][1]) {
+        lines[i].appendChild(document.createElement('i')).textContent = ch;
+        await wait(45 + Math.random() * 60);
+      }
+      await wait(260);
+    }
+  }
+  await wait(500);
+  await type(GREETINGS[0]);
+})();
 
 // ── White room + globe (beat 7) ───────────────────────────────────
 // Your places: edit freely (lat/lng from any map). Each one becomes a pin in the globe.
@@ -1008,8 +1035,6 @@ function freeIntro() {
 }
 const feet = {};
 let walkPrev = 0;
-// Set aside: the walk-and-flick intro below (walking → approach → turning → zooming → ready → launch) no longer
-// runs; the page opens with slice() instead. To bring it back, call neo's walk again instead of hiding the canvas.
 let state = 'walking', angle = 0, turnFrom = 0, turnTo = 0, turnT = 0, zoomS = 0;
 const camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3();
 
@@ -1039,7 +1064,8 @@ gltfLoader().load('neo.glb', (gltf) => {
   hit = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.05), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = 0.52;
   neo.add(hit);
-  neoReady();
+  if (skipWanted) skipIntro();
+  else setTimeout(() => state === 'walking' && startEl.classList.add('on'), 1800);
 });
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();

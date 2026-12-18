@@ -2,23 +2,16 @@
 
 **Live: [nehemiaslandaverde.com](https://nehemiaslandaverde.com)** · works on desktop and phones
 
-![The rooftop at golden hour: the camera cranes down to Neo on the ledge, project cards fan out above him, and one opens](docs/rooftop.webp)
+![The intro: Neo walks in on a black floor that ripples under his feet, picks up his hackathon coin, and you flick it into a shooting star that slices the screen open into the loft](docs/preview.webp)
 
-A portfolio you look around instead of scroll through, in two scenes.
+A portfolio you look around instead of scroll through. My 3D avatar, Neo, walks in on a black floor that ripples
+under each step and picks up his hackathon coin; you flick it up and it becomes a shooting star that slices the screen
+open in white light. Behind it is a sunlit loft where each part of the portfolio is a place in the room: a globe of
+places I've been, a garage for projects, and a campfire where my résumé floats, ready to read or download.
 
-**The rooftop** (home page): my 3D avatar, Neo, sits on a ledge at golden hour with Manhattan across the river and
-seven playing cards fanned in an arc around him: LinkedIn, my résumé and GitHub across the top, my projects, this
-website and an about-me card down the sides. Hover a card and it
-lifts toward you; click it and Neo gets up off the ledge as the camera glides over and the card flies up front with the details.
-
-**The loft** ([/loft.html](https://nehemiaslandaverde.com/loft.html)), the first version and still live: the screen
-slices open in white light into a sunlit loft where each part of the portfolio is a place in the room: a globe
-of places I've been, a garage for projects, and a campfire where my résumé floats, ready to read or download.
-
-Its original intro (Neo picks up the coin and you flick it into a shooting star that slices the screen open) is set
-aside in the code, since the rooftop now does that job:
-
-![The original loft intro: Neo picks up his hackathon coin, flicks it into a shooting star, and the screen opens into the loft](docs/preview.webp)
+A second home page, a golden-hour rooftop over the Manhattan skyline with project cards fanned around Neo, ran from
+October to December 2026. It's kept in [`storage/rooftop/`](storage/rooftop/) (not deployed): it had too much going
+on and took too long to load.
 
 Built from scratch with **three.js** (no framework, no build step), with the character made in **Tripo**, rigged in
 **Mixamo** and animated in **Blender**. Hosted on **Cloudflare** as a static site with a strict security policy.
@@ -34,10 +27,6 @@ Built from scratch with **three.js** (no framework, no build step), with the cha
 - **A custom, rigged character.** Neo started as reference art, became a mesh in Tripo (image-to-3D), was
   auto-rigged in Mixamo, and got custom animation keyed by hand in Blender (the coin pickup and palm-up turn).
   Outfit variants (mechanic, swordsman) reuse his skeleton and skin weights.
-- **A scene baked in Blender, finished in the browser.** The rooftop, ledge and props are built and light-baked in
-  Blender by a Python script (`rooftop/build_rooftop.py`), so their lighting costs nothing at runtime; the skyline's
-  lit windows, the river's sun streak and the sky are drawn live by shaders. The whole rooftop is about 1.5 MB, with a
-  slimmed Neo (30k → 15k triangles, AVIF textures, 1.48 MB → 480 KB).
 - **Fast despite the 3D.** Models went from 11.5 MB to about 4.3 MB: smooth decimation (Neo 97k → 30k triangles),
   WebP textures and meshopt compression via glTF-Transform. The loft downloads while you watch the intro, and the
   screen holds on white until its shaders are compiled, so it fades in without a flash. The scene only renders at
@@ -70,7 +59,7 @@ hologram résumé) and the reasons they were cut, is in the build log: **[PROGRE
 | **3D / rendering** | three.js 0.170 (self-hosted), WebGL, custom canvas textures, meshopt-compressed glTF |
 | **Character & assets** | Tripo (image-to-3D), Mixamo (rigging, base animations), Blender (keyframing, decimation, export) |
 | **Asset pipeline** | glTF-Transform CLI (resample, WebP, meshopt), sharp (images, icons, previews) |
-| **Code** | Vanilla JavaScript modules, HTML, CSS (about 1,800 lines of scene and interaction code across both scenes) |
+| **Code** | Vanilla JavaScript modules, HTML, CSS (about 1,250 lines of scene and interaction code) |
 | **Hosting** | Cloudflare Workers static assets, auto-deployed from `main`; custom domain with DNSSEC |
 | **Built with** | Claude Code |
 
@@ -89,10 +78,9 @@ Then open <http://localhost:8000/>.
 | Path | What it is |
 |---|---|
 | `public/` | **The deployed site: only this folder is published** |
-| `public/index.html`, `rooftop.css` | The rooftop home page: markup (incl. the cards' info panels) and styles |
-| `public/home/` | The rooftop's code, one module per part: `main.js` (page logic, camera, input), `stage.js`, `look.js` (cinematic pass), `sky.js`, `river.js` (paper boats), `city.js` (shore + skyline), `neo.js`, `cards.js`, `card-art.js`, `coin.js` (the hackathon-coin easter egg) |
-| `public/loft.html`, `app.js`, `style.css` | The loft: the slice-open entrance, loft, globe and résumé (the coin-flip intro is set aside in `app.js`) |
-| `rooftop/` | Blender scripts: the rooftop build-and-bake, the Manhattan skyline (landmarks modelled to their real silhouettes), and the recipe that slims Neo |
+| `public/index.html`, `app.js`, `style.css` | The site: the walk-in intro on the ripple floor, the coin flick, the loft, globe and résumé |
+| `storage/rooftop/` | The stored rooftop home page (not deployed); its README says how to bring it back |
+| `rooftop/` | Blender scripts for the stored rooftop: the build-and-bake, the Manhattan skyline, and the recipe that slims Neo |
 | `public/*.glb` | Neo, his outfit variants, the car, the coin and props (meshopt + WebP) |
 | `public/vendor/` | Self-hosted three.js, meshopt decoder, Earth textures, font (licences in `LICENSES.txt`) |
 | `public/_headers`, `_redirects` | Security headers and redirects, applied by Cloudflare |
@@ -103,7 +91,7 @@ Then open <http://localhost:8000/>.
 
 ## Client prototypes
 
-Client sites I build are previewed here until the client has a domain of their own, and are linked from the rooftop's "Client work" card.
+Client sites I build are previewed here until the client has a domain of their own, and are listed under Work in the portfolio panel.
 
 | Path | Site | Source |
 | --- | --- | --- |

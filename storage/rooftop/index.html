@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nehemias Landaverde — Portfolio</title>
+<!-- EDIT: these show in Google results and in link previews (LinkedIn, iMessage, Slack…) -->
+<meta name="description" content="Nehemias Landaverde — portfolio. Projects, experience and contact.">
+<link rel="canonical" href="https://nehemiaslandaverde.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nehemias Landaverde — Portfolio">
+<meta property="og:description" content="CS @ Montclair State. Python, Java &amp; C, plus interactive 3D and full-stack apps built with AI coding tools. Pick a card.">
+<meta property="og:url" content="https://nehemiaslandaverde.com/">
+<meta property="og:image" content="https://nehemiaslandaverde.com/preview-home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nehemias Landaverde's 3D character on a rooftop at golden hour, with project cards fanned above him">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<!-- site icon: an original rough denim star (generator notes in PROGRESS.md) -->
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="rooftop.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<!-- The rooftop at golden hour: Neo on the ledge, Manhattan across the river; LinkedIn, Résumé and GitHub fanned over him,
+     the projects and About me smaller down the left. Hover lifts
+     a card; click glides the camera to it (the résumé card downloads the PDF instead). Add ?perf for the readout.
+     The card faces are drawn from the data-* below; the buttons are the keyboard / screen-reader version. -->
+<header class="bar">
+  <a class="logo" href="#"><img src="favicon.svg" alt="" width="26" height="26">Nehemias Landaverde</a>
+  <nav class="quick" aria-label="Quick links">
+    <a href="Nehemias-Landaverde-Resume.pdf" download>Résumé ↓</a>
+    <a href="https://github.com/Neo-Land" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://www.linkedin.com/in/nehemiaslandaverde/" target="_blank" rel="noopener">LinkedIn</a>
+  </nav>
+</header>
+<div class="intro" id="intro">
+  <p class="kicker">Computer Science · Montclair State ’28</p>
+  <h1>Nehemias <em>Landaverde</em></h1>
+  <p>Pick a card, any card.</p>
+</div>
+
+<ul class="cards" id="cards">
+  <li><button type="button" class="card" data-main data-d="linkedin" data-href="https://www.linkedin.com/in/nehemiaslandaverde/" data-art="linkedin">LinkedIn</button></li>
+  <li><button type="button" class="card" data-main data-d="resume" data-img="resume-page.webp" data-fit="top">Résumé</button></li>
+  <li><button type="button" class="card" data-main data-d="github" data-href="https://github.com/Neo-Land" data-art="github">GitHub</button></li>
+  <li><button type="button" class="card" data-d="hobitual" data-img="scene/hobitual.jpg">Hobitual</button></li>
+  <li><button type="button" class="card" data-d="gamify" data-img="scene/gamify.jpg">Gamify.Life</button></li>
+  <li><button type="button" class="card" data-d="radar" data-img="scene/research-radar.jpg">AI Research Radar</button></li>
+  <li><button type="button" class="card" data-d="client" data-img="scene/client-work.jpg">Client work</button></li>
+  <li><button type="button" class="card" data-d="loft" data-art="website" data-img="apple-touch-icon.png">This website</button></li>
+  <li><button type="button" class="card" data-d="about" data-img="scene/about-me.webp" data-fade>About me</button></li>
+</ul>
+<p class="cards"><button type="button" id="medal">3rd Place medal, GirlHacks 2026</button></p>
+
+<aside class="info" id="info" hidden aria-live="polite">
+  <button type="button" class="back" id="back">← Back</button>
+  <div id="d-body"></div>
+</aside>
+<pre class="perf" id="perf" hidden></pre>
+
+<template id="d-hobitual">
+  <p class="kicker">Project · 3rd of 197 at GirlHacks 2026</p><h2 id="d-title">Hobitual</h2>
+  <p>A mobile-first app that turns hobbies into habits: starter plans, one-tap tiny wins, XP and levels, and Gemini hobby research kept server-side. Built in 24 hours with a team of three; we placed 3rd of 197.</p>
+  <p>I led the 3D character showcase: teammates as Tripo models, rigged and animated by a Blender Python pipeline I built with Claude Code. Live on Azure with email sign-in codes and Azure SQL.</p>
+  <ul class="chips"><li>three.js</li><li>Blender</li><li>Azure</li><li>Gemini</li><li>Claude Code</li></ul>
+  <p class="links"><a href="https://hobitual.club" target="_blank" rel="noopener">Live ↗</a><a href="https://github.com/Alvaro-bit-stack/Hobitual" target="_blank" rel="noopener">Code ↗</a></p>
+</template>
+<template id="d-gamify">
+  <p class="kicker">Project · Full-stack</p><h2 id="d-title">Gamify.Life</h2>
+  <p>A full-stack app that turns real-life hobbies into an RPG: 121 skills across 10 hobbies as prerequisite graphs, an XP ledger, quests and achievements, inside a retro desktop-OS interface.</p>
+  <p>Server-authoritative progression validated with Zod and committed with Postgres advisory locks, row-level security, and 125+ Vitest/Playwright tests with axe accessibility checks.</p>
+  <ul class="chips"><li>Next.js</li><li>TypeScript</li><li>Supabase</li><li>PostgreSQL</li><li>Pixi.js</li></ul>
+  <p class="links"><a href="https://gamify-life-amber.vercel.app" target="_blank" rel="noopener">Live ↗</a><a href="https://github.com/Neo-Land/Gamify-Life" target="_blank" rel="noopener">Code ↗</a></p>
+</template>
+<template id="d-radar">
+  <p class="kicker">Project · RAG and evaluation</p><h2 id="d-title">AI Research Radar</h2>
+  <p>Ask a question about AI and get a short brief built from 10,000 recent arXiv papers, with every claim cited to the paper it came from.</p>
+  <p>I benchmarked nine retrieval setups on 40 test questions: hybrid search plus a reranker took top-1 accuracy from 42% with keywords alone to 75%. A separate model fact-checks each claim against its cited abstracts, and what it caught drove a prompt fix that raised claim faithfulness from 85% to 92%.</p>
+  <ul class="chips"><li>Python</li><li>RAG</li><li>Claude API</li><li>Streamlit</li><li>Claude Code</li></ul>
+  <p class="links"><a href="https://github.com/Neo-Land/ai-research-radar" target="_blank" rel="noopener">Code ↗</a></p>
+</template>
+<template id="d-client">
+  <p class="kicker">Client work · Freelance web</p><h2 id="d-title">AAJ Music</h2>
+  <p>A new website for Alex Alessandroni Jr., a pianist and musical director who has toured with Christina Aguilera, Pink, Nelly Furtado and Babyface. It replaces a one-page Wix site where his credits sat in walls of text and the album and lessons were easy to miss.</p>
+  <p>A static Astro site: his story as a timeline, the new album with its videos, 40 tours, 86 TV appearances and 24 studio credits as searchable, filterable lists kept in data files, and piano lessons booked in-page through Calendly. In preview here until his domain goes live.</p>
+  <ul class="chips"><li>Astro</li><li>TypeScript</li><li>Tailwind CSS</li><li>Cloudflare</li><li>Claude Code</li></ul>
+  <p class="links"><a href="prototypes/aajmusic/" target="_blank" rel="noopener">View prototype ↗</a></p>
+</template>
+<template id="d-loft">
+  <p class="kicker">Project · This website</p><h2 id="d-title">The rooftop</h2>
+  <p>This scene: the roof and ledge modelled and light-baked in Blender by script, the skyline’s windows, the river and the sky drawn live by shaders, and my rigged 3D character. Around 1.5 MB to load, static on Cloudflare with self-hosted code, a strict security policy and no trackers.</p>
+  <ul class="chips"><li>three.js</li><li>WebGL</li><li>Blender</li><li>Cloudflare</li></ul>
+  <p class="links"><a href="loft.html">Walk into the 3D loft →</a></p>
+</template>
+<template id="d-medal">
+  <p class="kicker">Easter egg · You found it</p><h2 id="d-title">3rd Place, GirlHacks 2026</h2>
+  <p>NJIT · October ’26 · 197 hackers, 24 hours.</p>
+  <p>With a team of three I built Hobitual, a mobile-first app that turns hobbies into habits: starter plans, one-tap tiny wins, XP and levels. It’s live, with real sign-in and a database on Azure.</p>
+  <p class="links"><a href="https://hobitual.club" target="_blank" rel="noopener">Hobitual ↗</a><a href="https://github.com/Alvaro-bit-stack/Hobitual" target="_blank" rel="noopener">Code ↗</a></p>
+</template>
+<template id="d-about">
+  <p class="kicker">About · Contact</p><h2 id="d-title">A little more about me</h2>
+  <p>I’m a CS undergrad at Montclair State University (GPA 3.66). I write Python, Java and C, and build full-stack web apps and interactive 3D with AI coding tools like Claude Code: I design how the pieces fit, direct and review the code, and handle deployment and security myself.</p>
+  <p>Founding tech lead bringing a ColorStack chapter to Montclair State. This summer: Podium Education’s Global Career Accelerator (Web Development). Since 2023: lifeguard and swim instructor, leading shifts for the City of Union City. Bilingual in English and Spanish, intermediate Italian.</p>
+  <p><strong>Open to software engineering internships and early-career roles.</strong> The fastest way to reach me is email.</p>
+  <ul class="chips"><li>Python</li><li>Java</li><li>C</li><li>SQL</li><li>React</li><li>Next.js</li><li>PostgreSQL</li><li>three.js</li><li>Azure</li><li>Git</li><li>Blender</li></ul>
+  <p class="links"><a data-mail href="#">Email me</a><a href="https://www.linkedin.com/in/nehemiaslandaverde/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/Neo-Land" target="_blank" rel="noopener">GitHub ↗</a><a href="Nehemias-Landaverde-Resume.pdf" download>Résumé ↓</a></p>
+</template>
+
+<script type="module" src="home/main.js"></script>
+</body>
+</html>

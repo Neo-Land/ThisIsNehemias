@@ -9,7 +9,8 @@ for reading. The [README](README.md) has the overview.
 [Sections](#5-loft-sections-and-outfit-characters-oct-2) · [Performance](#6-performance-oct-2--oct-5) ·
 [Coin flip](#7-the-coin-flip-oct-5) · [Polish](#8-polish-oct-5--oct-6) · [Restyle](#9-loft-restyle-oct-6) ·
 [Résumé](#10-the-résumé-campfire-oct-8) · [Bugs](#11-bugs-found-later) · [Art deco](#13-art-deco-and-a-direct-loft-oct-28) ·
-[Rooftop](#12-the-rooftop-oct-22--oct-23)
+[Rooftop](#12-the-rooftop-oct-22--oct-23) ·
+[Back to the walk-in](#17-back-to-the-walk-in-dec-18)
 
 ---
 
@@ -300,6 +301,18 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - Astro inlines small scripts by default, which a no-inline-script CSP would block. The AAJ build sets
   `assetsInlineLimit: 0` and `inlineStylesheets: "never"` so every script and stylesheet is a file.
 - Nine cards fit the arc at common desktop and phone sizes; only a narrow, near-square window clips the first card.
+
+## 17. Back to the walk-in (Dec 18)
+
+- The rooftop had too much going on and took too long to load, so the home page is the original intro again: Neo
+  walks in on the black ripple floor, picks up the coin, you flick it, and the screen slices open into the loft. The
+  intro code set aside in chapter 13 came back unchanged; the loft page moved from `/loft.html` to `/`.
+- The rooftop went into `storage/rooftop/` with the same layout it had in `public/`, so nothing of it is deployed. Its
+  README lists the shared files it still needs from `public/` and how to bring it back.
+- `/loft.html` and `/rooftop.html` redirect home; the sitemap lists only `/`. The import map didn't change, so the CSP
+  hash is the same.
+- The rooftop's "Client work" card is gone, so AAJ Music is now a project under Work in the portfolio panel, linking
+  to its prototype.
 
 ---
 
