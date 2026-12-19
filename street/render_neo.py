@@ -97,6 +97,31 @@ sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mod
 
 # treading water: the idle pose with the arms posed by hand, upper arms out and down, forearms forward, sculling in and out
 SWIM_FRAMES = 6
+def aim(bones):                                        # point each bone (armature space: y up, z his front) along a direction
+    for bone, d in bones:
+        pb = arm.pose.bones['mixamorig:' + bone]; bpy.context.view_layer.update()
+        m = pb.matrix.copy(); y = Vector((m[0][1], m[1][1], m[2][1]))
+        r = y.rotation_difference(Vector(d).normalized()).to_matrix()
+        pb.matrix = Matrix.Translation(m.to_translation()) @ (r @ m.to_3x3()).to_4x4()
+    bpy.context.view_layer.update()
+# on a wall, facing out: side-on to a wall on his left (screen right; mirrored for walls on the left), the wall hand
+# up gripping it, the free arm out, knees bent and both feet on the wall, leaning away from it; two frames of breathing
+def cling(phase, rot=-18):
+    pose(idle, 0, rot); arm.animation_data.action = None
+    p = phase
+    aim([('Spine', (-0.12, 0.99, 0.05)), ('Spine1', (-0.16, 0.98, 0.08)), ('Spine2', (-0.12, 0.98, 0.1)), ('Head', (0.08, 0.99, 0.08)),
+         ('LeftArm', (0.62, 0.66, 0.15)), ('LeftForeArm', (0.5, 0.82 - 0.06 * p, -0.05)), ('LeftHand', (0.6, 0.75, 0)),
+         ('RightArm', (-0.5, -0.6 + 0.1 * p, 0.6)), ('RightForeArm', (-0.25, -0.5 + 0.1 * p, 0.85)), ('RightHand', (-0.3, -0.75, 0.55)),
+         ('LeftUpLeg', (0.6, -0.3, 0.6)), ('LeftLeg', (0.45, -0.88, -0.12)), ('LeftFoot', (0.6, -0.2, 0.6)),
+         ('RightUpLeg', (-0.15, -0.5, 0.85)), ('RightLeg', (0.4, -0.9, -0.1)), ('RightFoot', (0.5, -0.2, 0.7))])
+# mid-pounce, seen side-on: arms reaching ahead, knees tucked
+def leap(_):
+    pose(idle, 0, 90); arm.animation_data.action = None
+    aim([(f'{sd}{b}', (s * x, y, z)) for sd, s in (('Left', 1), ('Right', -1)) for b, (x, y, z) in
+         (('Arm', (0.15, 0.7, 0.7)), ('ForeArm', (0.05, 0.75, 0.65)), ('Hand', (0, 0.6, 0.8)))])
+    aim([('LeftUpLeg', (0.05, -0.45, 0.9)), ('LeftLeg', (0, -0.9, -0.35)),         # front knee up
+         ('RightUpLeg', (-0.05, -0.85, -0.5)), ('RightLeg', (0, -0.55, -0.85)),    # back leg trailing
+         ('Spine1', (0, 0.95, 0.25))])
 def tread(phase):
     pose(idle, 0, 0); arm.animation_data.action = None   # keep the evaluated pose, then override the arms
     a = math.sin(2 * math.pi * phase / SWIM_FRAMES)
@@ -112,11 +137,12 @@ def tread(phase):
 
 # sheets: front (walking toward you), back (walking away), side (walking right; left is the mirror), idle (one frame)
 JOBS = [('front', act, 0, WALK_FRAMES), ('back', act, 180, WALK_FRAMES), ('side', act, 90, WALK_FRAMES), ('idle', idle, -12, [0])]
-JOBS.append(('swim', None, -12, range(SWIM_FRAMES)))
+JOBS += [('swim', None, 0, range(SWIM_FRAMES)), ('cling', None, -18, range(2)), ('leap', None, 90, [0])]
+CUSTOM = {'swim': tread, 'cling': cling, 'leap': leap}
 if E('ONLY'): JOBS = [j for j in JOBS if j[0] == E('ONLY')]
 for name, action, rot, frames in JOBS:
     for i, f in enumerate(frames):
-        if name == 'swim': tread(f)
+        if name in CUSTOM: CUSTOM[name](f)
         else: pose(action, f, rot)
         sc.render.filepath = os.path.join(OUT, 'frames', f'{name}_{i}.png')
         bpy.ops.render.render(write_still=True)

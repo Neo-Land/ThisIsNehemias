@@ -365,6 +365,17 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   legs show faintly and fade out by mid-thigh.
 - Leaving for another print or opening a card climbs him out first. Reduced motion skips the jump and splash.
 
+## 21. Up the walls on Broadway (Dec 18)
+
+- Six buildings in the Broadway photo have a click area and one or two perches: where his feet go, how tall he's
+  drawn there (smaller down the street), and which side the wall is on. Walls on the left mirror the sprite.
+- Entering the print, he leaps onto the nearest big building. Building to building is a pounce in a high arc with a
+  leap sprite, his size easing from one perch to the next; clicking the street (or the arrow keys, another print or a
+  card) drops him to the ground first.
+- `render_neo.py` gained `cling` (facing out, side-on to a wall on his left: that hand up gripping, the free arm out,
+  knees bent, leaning away; two frames) and `leap` (side-on, arms reaching, front knee up, back leg trailing). An
+  earlier try with a grappling line and a back-to-camera climb was dropped for this.
+
 ---
 
 ### Gotchas worth keeping

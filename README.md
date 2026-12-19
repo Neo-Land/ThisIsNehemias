@@ -33,6 +33,9 @@ Hosted on **Cloudflare** as a static site with a strict security policy.
 - **A swim at the falls.** At Kaaterskill Falls, click the water and Neo walks to the edge of the rocks and jumps in
   with a splash. In the pool he treads water chest-deep, arms out (a pose rendered for it), with ripples round him and
   his legs blurred and fading below the surface; click the land and he climbs back out.
+- **Up the walls on Broadway.** Step into the Broadway print and Neo leaps straight onto a building, clinging to it
+  facing out with one hand on the wall. Click another building and he pounces across; click the street and he drops
+  down. The tower at the end of the street is the King Kong spot.
 - **Menu and cards on glass.** The star by my name opens a frosted-glass menu with every section and link; cards open
   in a glass drawer. Names and titles are set in a typewriter face (Special Elite), body text in Courier Prime.
 - **Lights off.** The street lamp dims the photo; what you can click stays lit and glows.

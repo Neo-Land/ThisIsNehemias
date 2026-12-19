@@ -154,8 +154,9 @@ let focused = 'soho';
 // The sprites (render_neo.py) are 347 × 560 frames covering 1.9 m, feet on the bottom edge. Each street is a flat plane
 // seen at eye height, so his size is proportional to how far his feet are below that photo's horizon.
 const FW = 347, FH = 560, HORIZON = SCENES.soho.horizon;
-const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: 'img/neo-back.webp', side: 'img/neo-side.webp', swim: 'img/neo-swim.webp' };
-const FRAMES = { idle: 1, swim: 6 };                  // frames per sheet; the walk sheets have 8
+const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: 'img/neo-back.webp', side: 'img/neo-side.webp', swim: 'img/neo-swim.webp',
+  cling: 'img/neo-cling.webp', leap: 'img/neo-leap.webp' };
+const FRAMES = { idle: 1, swim: 6, cling: 2, leap: 1 };                  // frames per sheet; the walk sheets have 8
 const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
 const yNear = () => phone.matches ? 1800 : 1975;      // on phones he stays a little further off in SoHo, so he doesn't hide the signs
 function clampTo(id, x, y) {
@@ -167,9 +168,10 @@ function clampTo(id, x, y) {
   return [Math.min(560 + 690 * t - half, Math.max(560 - 440 * t + half, x)), y];
 }
 const neo = { scene: 'soho', x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null,
-  water: false, sub: 0, anim: null, swimTo: null };   // in the pool: y is the waterline, sub is how much of him is under it
+  water: false, sub: 0, anim: null, swimTo: null, wall: null, hFix: 0 };
+// in the pool y is the waterline and sub how much of him is under it; wall is the perch he clings to on Broadway, hFix his height there
 const SUB = 0.58;                                      // in the pool, the water comes up to his chest
-const heightAt = () => neo.air ? neo.air.h : SCENES[neo.scene].k * (neo.y - SCENES[neo.scene].horizon);
+const heightAt = () => neo.air ? neo.air.h : neo.hFix ? neo.hFix : SCENES[neo.scene].k * (neo.y - SCENES[neo.scene].horizon);
 const falls = sceneSvg('kaaterskill');
 const clipRect = el('rect', { x: -5000, width: 12000 }, el('clipPath', { id: 'waterline', clipPathUnits: 'userSpaceOnUse' }, el('defs', {}, falls)));
 const fdefs = clipRect.parentNode.parentNode;
@@ -194,7 +196,7 @@ function draw() {
     deepRect.setAttribute('y', neo.y + bob * 0.3); deepRect.setAttribute('height', h * 0.45);
     under.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
   }
-  shadow.style.opacity = neo.sub > 0 || neo.anim?.kind === 'hop' ? 0 : '';
+  shadow.style.opacity = neo.sub > 0 || neo.wall || neo.anim?.kind === 'hop' ? 0 : '';
   ripples.setAttribute('transform', `translate(${neo.x} ${neo.y}) scale(${h / 500})`);
   ripples.classList.toggle('on', neo.sub > 0.3); view.setAttribute('width', w); view.setAttribute('height', h);
   view.setAttribute('viewBox', `${neo.frame * FW} 0 ${FW} ${FH}`);
@@ -217,6 +219,7 @@ function step(dx, dy, dist, h, dt) {                   // one frame of walking t
 }
 // he walks to a spot in the scene he's in; `then` runs when he gets there
 function walkTo(x, y, then) {
+  if (neo.wall && !neo.anim) return dropTo(x, y, then);   // up a building: he drops down first
   [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null;
   if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); const f = neo.arrive; neo.arrive = null; f?.(); }
 }
@@ -234,6 +237,7 @@ function tick(now) {
     }
     else {
       if (neo.water) { tread(); draw(); }
+      else if (neo.wall) { face('cling', neo.wall[3]); neo.frame = Math.floor(performance.now() / 900) % 2; draw(); }   // hands taking turns
       else if (neo.dir !== 'idle') { face('idle'); draw(); }
       if (neo.arrive) { const f = neo.arrive; neo.arrive = null; f(); }
     }
@@ -254,9 +258,10 @@ const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).g
 const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
 let crossing = false;
 function cross(to, then) {
+  if (to === 'broadway' && neo.scene !== 'broadway') { const after = then; then = () => climb(nearestPerch(), after); }   // in the photo, onto a wall
   if (to === neo.scene) { if (to !== focused) focus(to); then?.(); return; }
   if (crossing) return;
-  if (neo.water || neo.anim) return climbOut(() => cross(to, then));
+  if (neo.water || neo.anim || neo.wall) return climbOut(() => cross(to, then));
   crossing = true; bubble.classList.remove('on'); closeMenu();
   const from = neo.scene, fromC = prints[from].getBoundingClientRect(), toC = prints[to].getBoundingClientRect();
   const leftward = phone.matches ? prints[to].dataset.slot === 'left' : toC.left + toC.width / 2 < fromC.left + fromC.width / 2;
@@ -333,12 +338,13 @@ function play(kind, opts, then) { neo.anim = { kind, t: 0, then, ...opts }; neo.
 function animate(dt) {
   const A = neo.anim; A.t = Math.min(1, A.t + dt / A.dur);
   const e = A.t;
+  if (A.ha) neo.hFix = A.ha + (A.hb - A.ha) * e;   // between perches his size eases across
   if (A.kind === 'hop') {                              // feet along an arc; he's drawn at the size of wherever his feet are
     const s = e < 0.5 ? 2 * e * e : 1 - (-2 * e + 2) ** 2 / 2;
     neo.x = A.a[0] + (A.b[0] - A.a[0]) * e;
     neo.y = A.a[1] + (A.b[1] - A.a[1]) * s - Math.sin(Math.PI * e) * A.lift;
-    face('side', A.b[0] < A.a[0]); neo.frame = e < 0.5 ? 2 : 6;
-  } else { if (neo.water || A.kind === 'rise') tread(); neo.sub = A.kind === 'sink' ? SUB * (1 - (1 - e) ** 3) : SUB * (1 - e) ** 2; }
+    if (A.ha) face('leap', A.b[0] < A.a[0]); else { face('side', A.b[0] < A.a[0]); neo.frame = e < 0.5 ? 2 : 6; }
+  } else if (A.kind === 'sink' || A.kind === 'rise') { if (neo.water || A.kind === 'rise') tread(); neo.sub = A.kind === 'sink' ? SUB * (1 - (1 - e) ** 3) : SUB * (1 - e) ** 2; }
   draw();
   if (e < 1) return;
   neo.anim = null; A.then?.();
@@ -355,6 +361,7 @@ function jumpIn() {
 }
 function climbOut(then) {
   if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); climbOut(then); }; return; }
+  if (neo.wall) return dropTo(null, null, then);
   if (!neo.water) return then?.();
   const out = () => {
     if (quiet) { neo.water = false; neo.sub = 0; [neo.x, neo.y] = [EDGE[0] + 40, EDGE[1] + 30]; [neo.tx, neo.ty] = [neo.x, neo.y]; draw(); return then?.(); }
@@ -366,6 +373,43 @@ function climbOut(then) {
     });
   };
   walkTo(...inPool(EDGE[0] - 60, 1790), out);          // swim to the near side first
+}
+
+// ── Broadway: no ladders, no lines: he leaps onto the buildings, clings to them facing out, and pounces between them ──
+// Each building: where a click counts (photo pixels, x0 y0 x1 y1) and the spots he can cling to: his feet, how tall he's
+// drawn there (further down the street, smaller), and which side the wall is on (the pose has it on his left, screen
+// right; on the left side of the street he's mirrored). The tower at the far end of the street is the King Kong spot.
+const BUILDINGS = [
+  { hit: [0, 280, 225, 1900], perches: [[125, 1180, 520, true], [120, 1700, 560, true]] },     // fire escapes, near left
+  { hit: [225, 660, 360, 1880], perches: [[318, 930, 280, true], [318, 1350, 300, true]] },    // red brick, left
+  { hit: [515, 1180, 605, 1760], perches: [[548, 1300, 80, false]] },                        // the tower at the end of the street
+  { hit: [755, 1055, 905, 1880], perches: [[790, 1280, 170, false], [792, 1560, 180, false]] },   // the tall dark one
+  { hit: [905, 845, 1035, 1880], perches: [[932, 1110, 250, false], [935, 1480, 260, false]] },   // glass top, right
+  { hit: [1035, 110, 1333, 1880], perches: [[1085, 740, 540, false], [1090, 1380, 560, false]] }, // the corner tower, near right
+];
+const perchAt = (x, y) => {
+  const b = BUILDINGS.find(({ hit: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+  if (!b) return null;
+  const ok = b.perches.filter((p) => !phone.matches || p[1] - p[2] > 600);   // phones crop the top of the photo
+  return (ok.length ? ok : b.perches).reduce((a, p) => Math.abs(p[1] - y) < Math.abs(a[1] - y) ? p : a);
+};
+const nearestPerch = () => BUILDINGS.flatMap((b) => b.perches).filter((p) => p[1] > 1300 && p[2] >= 500)   // low on a near building, his side
+  .reduce((a, p) => Math.hypot(p[0] - neo.x, p[1] - neo.y) < Math.hypot(a[0] - neo.x, a[1] - neo.y) ? p : a);
+function climb(p, then) {
+  if (p === neo.wall) return then?.();
+  const [px, py, ph, flip] = p;
+  const done = () => { neo.wall = p; neo.hFix = ph; [neo.x, neo.y] = [px, py]; [neo.tx, neo.ty] = [px, py]; face('cling', flip); draw(); then?.(); };
+  if (quiet) return done();
+  const h0 = heightAt(), d = Math.hypot(px - neo.x, py - neo.y);
+  const lift = (neo.wall ? Math.max(h0, ph) * 0.5 : h0 * 0.35) + d * 0.12;   // off the street a spring, wall to wall a big arc
+  play('hop', { a: [neo.x, neo.y], b: [px, py], lift, dur: 0.5 + d / 2200, ha: h0, hb: ph }, done);
+}
+function dropTo(x, y, then) {                          // off the wall and down to the street
+  const p = neo.wall; if (!p) return then?.();
+  const [gx, gy] = clampTo('broadway', x ?? p[0], y ?? 1960), hb = SCENES.broadway.k * (gy - SCENES.broadway.horizon);
+  const land = () => { neo.wall = null; neo.hFix = 0; [neo.x, neo.y] = [gx, gy]; [neo.tx, neo.ty] = [gx, gy]; face('idle'); draw(); then?.(); };
+  if (quiet) return land();
+  play('hop', { a: [neo.x, neo.y], b: [gx, gy], lift: neo.hFix * 0.3, dur: 0.45 + Math.hypot(gx - neo.x, gy - neo.y) / 2600, ha: neo.hFix, hb }, land);
 }
 
 // where he goes for each card: under its sign, or next to the thing it's about (all in SoHo)
@@ -386,6 +430,7 @@ Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEven
   if (id !== focused || id !== neo.scene || crossing || neo.anim) return;
   e.stopPropagation();
   const [x, y] = toPhoto(id, e);
+  if (id === 'broadway') { const p = perchAt(x, y); return p ? climb(p) : walkTo(x, y); }
   if (id !== 'kaaterskill') return walkTo(x, y);
   const wet = POOL_HIT(x, y);
   if (wet && neo.water) walkTo(x, y);                  // swim over
@@ -471,7 +516,7 @@ function loadPhoto(id) {
   if (id === 'soho') document.querySelectorAll('.lit').forEach((im) => im.setAttribute('href', src));
 }
 function hint() {
-  const where = { soho: 'pick a sign on the street', kaaterskill: 'click the water for a swim' }[focused] || 'click the photo to walk around';
+  const where = { soho: 'pick a sign on the street', kaaterskill: 'click the water for a swim', broadway: 'click a building to leap onto it' }[focused] || 'click the photo to walk around';
   $('hint').textContent = phone.matches ? (focused === 'soho' ? 'Swipe along the street, tap a sign' : 'Tap the star for more places') : `★ for the menu · ${where}`;
 }
 function centre(smooth) {                              // phones: scroll the print so Neo is in view
