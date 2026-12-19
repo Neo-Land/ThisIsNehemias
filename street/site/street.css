@@ -1,0 +1,120 @@
+@font-face { font-family: Bangers; src: url(fonts/bangers-latin-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Josefin Sans"; font-weight: 400; src: url(fonts/josefin-sans-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Josefin Sans"; font-weight: 600; src: url(fonts/josefin-sans-latin-600-normal.woff2) format("woff2"); font-display: swap; }
+
+:root { --ink: #1d1a24; --cream: #f4ead5; --gold: #e2b23c; --denim: #3d5a80; --bg: #14161c; --marker: #fff7e0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); font: 400 17px/1.55 "Josefin Sans", system-ui, sans-serif; }
+a { color: var(--gold); }
+
+/* ── desktop: the photo as a print on the left, the panel on the right ── */
+.stage { display: flex; gap: clamp(16px, 3vw, 48px); height: 100svh; padding: clamp(12px, 2.2vh, 28px); justify-content: center; }
+.print { margin: 0; height: 100%; aspect-ratio: 1333 / 2000; flex: none; position: relative; background: #fff; padding: 10px 10px 34px;
+  box-shadow: 0 20px 50px #0008; transform: rotate(-0.6deg); }
+.print svg { display: block; width: 100%; height: 100%; }
+.print figcaption { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #3a3640; font: 400 15px/1 Bangers, sans-serif; letter-spacing: .08em; }
+
+.panel { flex: 0 1 440px; min-width: 300px; display: flex; flex-direction: column; justify-content: center; overflow-y: auto; padding: 8px 4px; }
+.hello h1 { margin: 0; font: 400 clamp(40px, 5vw, 64px)/0.95 Bangers, sans-serif; letter-spacing: .02em; color: var(--cream); }
+.hello h1 span { display: block; color: var(--gold); }
+.hello p { margin: .8em 0 0; max-width: 32ch; color: #d8cfbd; }
+.hint { font: 400 20px/1.2 Bangers, sans-serif; letter-spacing: .05em; color: var(--marker) !important; }
+.detail:empty { display: none; }
+.detail { margin-top: 1.4em; padding: 22px 24px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 4px 10px 6px 12px;
+  box-shadow: 6px 6px 0 var(--ink); animation: pop .28s cubic-bezier(.3, 1.6, .5, 1); }
+.detail h2 { margin: 0 0 .3em; font: 400 32px/1 Bangers, sans-serif; letter-spacing: .03em; color: var(--denim); }
+.detail .kicker { margin: 0; font-weight: 600; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #8a6a2a; }
+.detail p { margin: .55em 0; }
+.detail a { color: var(--denim); font-weight: 600; }
+.detail ul.chips { list-style: none; padding: 0; margin: .7em 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.detail ul.chips li { font-size: 13px; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; }
+.detail .proj { margin: .9em 0 0; padding-top: .8em; border-top: 2px dashed #c9b994; }
+.detail .proj h3 { margin: 0; font: 400 22px/1.1 Bangers, sans-serif; letter-spacing: .03em; }
+.detail .links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: .6em; }
+.close { margin-top: 14px; align-self: flex-start; font: 400 18px/1 Bangers, sans-serif; letter-spacing: .05em; color: var(--cream); background: none;
+  border: 2px solid var(--cream); padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+@keyframes pop { from { transform: scale(.92) rotate(-1.5deg); opacity: 0; } }
+
+/* ── the scene's layers ── */
+.photo { transition: filter .8s; }
+.lamp-glow { opacity: 0; transition: opacity .8s; pointer-events: none; mix-blend-mode: screen; }
+.night .photo { filter: brightness(.42) saturate(.75) hue-rotate(-12deg); }
+.night .lamp-glow { opacity: 1; }
+.night .neo, .night .shadow { filter: brightness(.72) saturate(.85); }
+.neo { cursor: pointer; }
+.photo { cursor: pointer; }
+.shadow { pointer-events: none; }
+
+/* signs: NYC street signs, green with a white rim and white caps */
+.sign { cursor: pointer; transform-box: fill-box; transform-origin: 50% 0; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); outline: none; }
+.sign .board { fill: #0d6b3f; stroke: #0a3d26; stroke-width: 2; transition: fill .2s; }
+.sign .rim { fill: none; stroke: #f6f6f0; stroke-width: 3; }
+.sign .mount rect { fill: #2b2d33; } .sign .mount path { stroke: #2b2d33; stroke-width: 5; fill: none; stroke-linecap: round; }
+.sign text { font-family: "Josefin Sans", system-ui, sans-serif; font-weight: 600; fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.sign .name { font-size: 34px; letter-spacing: 1.5px; }
+.sign .suffix { font-size: 17px; letter-spacing: 1px; }
+.sign:hover, .sign:focus-visible, .sign.on { transform: rotate(-3deg) scale(1.08); }
+.sign:hover .board, .sign:focus-visible .board, .sign.on .board { fill: #16894f; }
+.sign:focus-visible .rim { stroke: var(--gold); }
+/* road markings: worn white paint on the cobbles */
+.road { cursor: pointer; outline: none; }
+.road text { font-family: "Josefin Sans", system-ui, sans-serif; font-weight: 600; letter-spacing: 6px; text-anchor: middle;
+  fill: #f4f1e8; stroke: #f4f1e8; stroke-width: 7px; stroke-linejoin: round; opacity: .92; mix-blend-mode: screen; filter: url(#wobble); transition: opacity .2s, fill .2s; }
+.road:hover text, .road:focus-visible text, .road.on text { opacity: 1; fill: #fff6c8; stroke: #fff6c8; }
+.road:focus-visible text { stroke: var(--gold); }
+
+/* lights off: everything you can click glows softly, like neon in the dark */
+.sign .board, .sign .mount, .feat .hit { transition: filter .8s; }
+.night .sign .board { filter: drop-shadow(0 0 7px rgba(80, 255, 160, .75)); }
+.night .road text { filter: url(#wobble) drop-shadow(0 0 6px rgba(255, 245, 200, .9)); opacity: 1; }
+.feat .lit { pointer-events: none; opacity: 0; transition: opacity .8s; filter: brightness(1.2) saturate(1.1); }
+.night .feat .lit { opacity: 1; animation: glow 2.6s ease-in-out infinite; }
+.night .sign, .night .road, .night .sticker { animation: glow 2.6s ease-in-out infinite; }
+@keyframes glow { 50% { opacity: .8; } }
+
+/* features: a marker scribble around something in the photo, drawn on when you hover it */
+.feat { cursor: pointer; outline: none; }
+.feat .hit { fill: transparent; }
+.feat .sticker { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), filter .8s; }
+.feat:hover .sticker, .feat:focus-visible .sticker, .feat.on .sticker { transform: translateY(-6px) scale(1.04); }
+.night .sticker { filter: brightness(.75) saturate(.9) drop-shadow(0 0 6px rgba(120, 170, 255, .8)); }
+.feat .loop { fill: none; stroke: var(--marker); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: var(--len); stroke-dashoffset: var(--len); filter: url(#wobble); }
+.ready .feat .loop { transition: stroke-dashoffset .6s ease-out; }   /* only once the lengths are set, so nothing draws on at load */
+.feat .spark { fill: var(--marker); transform-box: fill-box; transform-origin: center; animation: twinkle 2.2s ease-in-out infinite; }
+.feat .tag { font: 400 34px/1 Bangers, sans-serif; letter-spacing: 1px; fill: var(--marker); stroke: var(--ink); stroke-width: 7; paint-order: stroke;
+  opacity: 0; transition: opacity .3s .15s; pointer-events: none; }
+.feat:hover .loop, .feat:focus-visible .loop, .feat.on .loop { stroke-dashoffset: 0; }
+.feat:hover .tag, .feat:focus-visible .tag, .feat.on .tag { opacity: 1; }
+.feat:hover .spark, .feat:focus-visible .spark { animation-play-state: paused; opacity: 0; }
+@keyframes twinkle { 50% { transform: scale(.55) rotate(45deg); opacity: .5; } }
+
+.bubble { opacity: 0; transition: opacity .25s; pointer-events: none; }
+.bubble.on { opacity: 1; }
+.bubble path { fill: #fff; stroke: var(--ink); stroke-width: 4; filter: url(#wobble); }
+.bubble text { font: 400 34px/1 Bangers, sans-serif; letter-spacing: 1px; fill: var(--ink); text-anchor: middle; }
+.coin { pointer-events: none; transform-box: fill-box; transform-origin: center; animation: spin 1.6s ease-in-out infinite alternate; }
+.coin circle { fill: var(--gold); stroke: var(--ink); stroke-width: 4; }
+.coin text { font: 400 30px/1 Bangers, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+@keyframes spin { from { transform: scaleX(1); } to { transform: scaleX(.25); } }
+
+/* ── phones: the street fills the screen and you swipe along it; the panel slides up ── */
+@media (max-width: 700px) {
+  :root { --bar: 118px; }
+  .stage { display: block; padding: 0; height: 100svh; }
+  .print { height: calc(100svh - var(--bar)); width: 100vw; aspect-ratio: auto; padding: 0; transform: none; box-shadow: none; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; overscroll-behavior-x: contain; }
+  .print svg { width: auto; height: 100%; }
+  .print figcaption { display: none; }
+  .panel { position: fixed; inset: auto 0 0 0; min-height: var(--bar); max-height: 78svh; min-width: 0; justify-content: flex-start; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(#14161cee, #14161c); }
+  .hello h1 { font-size: 34px; }
+  .hello h1 span { display: inline; }
+  .hello p { font-size: 15px; margin-top: .3em; }
+  .panel.open .hello { display: none; }
+  .detail { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.fallback { padding: 20px; text-align: center; }

@@ -49,3 +49,7 @@ ridge/*_raw.glb
 
 # Tripo model downloads (working files, not used by the site)
 tripo-out/
+
+# Blender render output for the toon look tests (rebuilt by room/build_room.py and street/render_*.py)
+room/out/
+street/out/
