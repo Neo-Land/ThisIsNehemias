@@ -530,7 +530,15 @@ function fit() {
   loadPhoto(focused); hint(); centre();
 }
 phone.addEventListener('change', fit); fit();
-addEventListener('load', () => { if (!phone.matches) Object.keys(SCENES).forEach(loadPhoto); });   // the prints behind, once the page is up
+// the spinning star stays up until what's on screen has arrived: the photos you can see, Neo, and the fonts
+// (desktop shows all three prints, phones just the one); it gives up after 8 s rather than keep anyone waiting
+const seen = phone.matches ? [focused] : Object.keys(SCENES);
+if (!phone.matches) seen.forEach(loadPhoto);
+const arrive = (src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); };
+Promise.race([
+  Promise.all([...seen.map((id) => arrive(phone.matches ? SCENES[id].small : SCENES[id].src)), arrive(SHEETS.idle), document.fonts.ready]),
+  new Promise((r) => setTimeout(r, 8000)),
+]).then(() => { const l = $('loader'); l.classList.add('done'); l.addEventListener('transitionend', () => l.remove(), { once: true }); });
 Object.values(prints).forEach((p) => p.addEventListener('scroll', () => {
   if (!phone.matches || p !== prints[focused] || crossing || neo.scene !== focused) return;
   const scale = sceneSvg(focused).getBoundingClientRect().width / SCENES[focused].w;

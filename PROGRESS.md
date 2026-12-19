@@ -376,6 +376,13 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   knees bent, leaning away; two frames) and `leap` (side-on, arms reaching, front knee up, back leg trailing). An
   earlier try with a grappling line and a back-to-camera climb was dropped for this.
 
+## 22. A spinning star while it loads (Dec 18)
+
+- The page opens on the star from the menu button, spinning on the dark desk, until the photos you can see (all three
+  on desktop, the front one on phones), Neo's sprite and the fonts have arrived; then it fades out. The back prints now
+  load at the start instead of after the page is up, so none of them shows blank.
+- It gives up after 8 s, and if the script never runs, CSS fades it out after 10 s. Reduced motion pulses instead.
+
 ---
 
 ### Gotchas worth keeping
