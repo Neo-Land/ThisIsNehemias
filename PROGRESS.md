@@ -383,6 +383,19 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   load at the start instead of after the page is up, so none of them shows blank.
 - It gives up after 8 s, and if the script never runs, CSS fades it out after 10 s. Reduced motion pulses instead.
 
+## 23. Phones (Dec 19)
+
+- An audit on a 375 px phone found the phone version was the desktop scene cropped to one tall slice: one print,
+  most signs off-screen, Neo half the screen tall, the name unreadable on the sky, Broadway's climb ending off-screen.
+- Phones are a desk of prints now: the front one sized to show the whole photo, the other two peeking in tilted from
+  the edges. Swipe the front print or tap a peeking one and he walks across, the same crossing as on desktop. Every
+  sign, the pool and the buildings are on screen without scrolling, and Neo is about half his old size.
+- The name sits on the dark desk above the print, bigger, with a 44 px star button and notch insets. Each print has
+  its own short hint.
+- Cards are a 60% sheet with 16 px text and bigger tap targets; the print shrinks into the space above, so Neo stays
+  in view. The menu is full width with 44-50 px rows.
+- The SoHo scene's SVG `<title>` showed as a hover tooltip; it's an `aria-label` now.
+
 ---
 
 ### Gotchas worth keeping

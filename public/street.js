@@ -158,7 +158,7 @@ const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: '
   cling: 'img/neo-cling.webp', leap: 'img/neo-leap.webp' };
 const FRAMES = { idle: 1, swim: 6, cling: 2, leap: 1 };                  // frames per sheet; the walk sheets have 8
 const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
-const yNear = () => phone.matches ? 1800 : 1975;      // on phones he stays a little further off in SoHo, so he doesn't hide the signs
+const yNear = () => 1975;
 function clampTo(id, x, y) {
   const sc = SCENES[id];
   if (id === 'kaaterskill' && neo.water) return inPool(x, y);
@@ -266,7 +266,7 @@ function cross(to, then) {
   const from = neo.scene, fromC = prints[from].getBoundingClientRect(), toC = prints[to].getBoundingClientRect();
   const leftward = phone.matches ? prints[to].dataset.slot === 'left' : toC.left + toC.width / 2 < fromC.left + fromC.width / 2;
   const sc = SCENES[to], entry = clampTo(to, leftward ? 99999 : -99999, sc.start[1]);   // in on the side facing where he came from
-  if (quiet || phone.matches) {                        // phones show one print at a time: step out, swap, step in
+  if (quiet) {                                         // no motion: step out, swap, step in
     const done = () => { neo.scene = to; [neo.x, neo.y] = entry; putIn(to); focus(to); draw(); centre();
       walkTo(...sc.start, () => { crossing = false; centre(true); then?.(); }); };
     if (quiet) return done();
@@ -390,8 +390,7 @@ const BUILDINGS = [
 const perchAt = (x, y) => {
   const b = BUILDINGS.find(({ hit: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
   if (!b) return null;
-  const ok = b.perches.filter((p) => !phone.matches || p[1] - p[2] > 600);   // phones crop the top of the photo
-  return (ok.length ? ok : b.perches).reduce((a, p) => Math.abs(p[1] - y) < Math.abs(a[1] - y) ? p : a);
+  return b.perches.reduce((a, p) => Math.abs(p[1] - y) < Math.abs(a[1] - y) ? p : a);
 };
 const nearestPerch = () => BUILDINGS.flatMap((b) => b.perches).filter((p) => p[1] > 1300 && p[2] >= 500)   // low on a near building, his side
   .reduce((a, p) => Math.hypot(p[0] - neo.x, p[1] - neo.y) < Math.hypot(a[0] - neo.x, a[1] - neo.y) ? p : a);
@@ -517,7 +516,8 @@ function loadPhoto(id) {
 }
 function hint() {
   const where = { soho: 'pick a sign on the street', kaaterskill: 'click the water for a swim', broadway: 'click a building to leap onto it' }[focused] || 'click the photo to walk around';
-  $('hint').textContent = phone.matches ? (focused === 'soho' ? 'Swipe along the street, tap a sign' : 'Tap the star for more places') : `★ for the menu · ${where}`;
+  const tap = { soho: 'tap a sign', kaaterskill: 'tap the water for a swim', broadway: 'tap a building' }[focused];
+  $('hint').textContent = phone.matches ? `${tap[0].toUpperCase() + tap.slice(1)} · swipe for more` : `★ for the menu · ${where}`;
 }
 function centre(smooth) {                              // phones: scroll the print so Neo is in view
   if (!phone.matches || neo.scene !== focused) return;
@@ -526,14 +526,14 @@ function centre(smooth) {                              // phones: scroll the pri
 }
 function fit() {
   if (!neo.air) { [neo.x, neo.y] = clampTo(neo.scene, neo.x, neo.y); [neo.tx, neo.ty] = clampTo(neo.scene, neo.tx, neo.ty); draw(); }
-  Object.entries(SCENES).forEach(([id, sc]) => sceneSvg(id).setAttribute('viewBox', phone.matches ? `0 560 ${sc.w} 1440` : `0 0 ${sc.w} 2000`));
+  Object.entries(SCENES).forEach(([id, sc]) => sceneSvg(id).setAttribute('viewBox', `0 0 ${sc.w} 2000`));   // the whole photo, phones too
   loadPhoto(focused); hint(); centre();
 }
 phone.addEventListener('change', fit); fit();
 // the spinning star stays up until what's on screen has arrived: the photos you can see, Neo, and the fonts
 // (desktop shows all three prints, phones just the one); it gives up after 8 s rather than keep anyone waiting
-const seen = phone.matches ? [focused] : Object.keys(SCENES);
-if (!phone.matches) seen.forEach(loadPhoto);
+const seen = Object.keys(SCENES);                     // every print is on screen, phones included
+seen.forEach(loadPhoto);
 const arrive = (src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); };
 Promise.race([
   Promise.all([...seen.map((id) => arrive(phone.matches ? SCENES[id].small : SCENES[id].src)), arrive(SHEETS.idle), document.fonts.ready]),
@@ -544,5 +544,15 @@ Object.values(prints).forEach((p) => p.addEventListener('scroll', () => {
   const scale = sceneSvg(focused).getBoundingClientRect().width / SCENES[focused].w;
   walkTo((p.scrollLeft + innerWidth / 2) / scale, neo.ty);
 }, { passive: true }));
+// phones: swipe the front print sideways to go to the one peeking in from that side
+let touch = null;
+$('desk').addEventListener('touchstart', (e) => { touch = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('desk').addEventListener('touchend', (e) => {
+  if (!touch || !phone.matches || crossing) return;
+  const t = e.changedTouches[0], dx = t.clientX - touch[0], dy = t.clientY - touch[1]; touch = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const to = Object.keys(prints).find((id) => prints[id].dataset.slot === (dx < 0 ? 'right' : 'left'));
+  if (to) cross(to);
+}, { passive: true });
 const start = location.hash.slice(1); if (CARDS[start]) open(start);
 requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('ready')));
