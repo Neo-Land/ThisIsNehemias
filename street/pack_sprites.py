@@ -1,7 +1,7 @@
-# Packs street/out/frames/*.png (from render_neo.py) into one-row WebP sprite sheets in street/site/img/.
+# Packs street/out/frames/*.png (from render_neo.py) into one-row WebP sprite sheets in public/img/.
 # Run: python street/pack_sprites.py
 from PIL import Image; import glob, os
-D = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(D, 'out', 'frames'); dst = os.path.join(D, 'site', 'img')
+D = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(D, 'out', 'frames'); dst = os.path.join(D, '..', 'public', 'img')
 for name in ('front', 'back', 'side', 'idle'):
     frames = [Image.open(f) for f in sorted(glob.glob(os.path.join(src, f'{name}_*.png')), key=lambda f: int(f.rsplit('_', 1)[1][:-4]))]
     w, h = frames[0].size

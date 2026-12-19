@@ -29,7 +29,7 @@ def toon(name, image, bands=(0.55, 0.8, 1.0)):        # light â†’ 3 flat bands Ã
     L(mul.outputs['Result'], em.inputs['Color']); L(em.outputs[0], out.inputs['Surface'])
     return m
 
-bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'public', 'neo.glb'))
+bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'storage', 'loft', 'neo.glb'))
 objs = list(bpy.data.objects)
 for o in objs:
     if o.name.startswith('Icosphere'): o.hide_render = True

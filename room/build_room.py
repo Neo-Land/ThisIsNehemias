@@ -133,7 +133,7 @@ cyl(0.86, 0.012, (-0.3, 0.9, 0.008), M['denim'], 'rug_in', seg=64).scale = (1.2,
 
 # ── models ──
 def load(f):
-    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'public', f))
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'storage', 'loft', f))
     new = [o for o in bpy.data.objects if o not in before]
     for o in new:                                      # swap their PBR materials for toon ones that keep the texture
         if o.type != 'MESH': continue

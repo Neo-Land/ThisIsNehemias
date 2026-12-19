@@ -1,9 +1,11 @@
-# Renders the loft's car (public/car.glb) as a toon cutout to sit over the car in the SoHo photo, in the same style as
+# Renders the loft's car (storage/loft/car.glb) as a toon cutout to sit over the car in the SoHo photo, in the same style as
 # Neo's sprites (cel shading, thin brown silhouette line, transparent background).
 # Run from the repo root:
 #   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P street/render_car.py
 # Env: ROTS=200 (comma-separated yaw in degrees; one PNG each), PITCH=8 (camera looking down, degrees), H=500,
 #      PAINT=#2f6fe0 (metallic body colour; none = the model's own silver)
+# The sticker on the page is ROTS=18 H=700 PITCH=6: crop car_18.png to its bounding box, resize to 300 px wide and
+# save it as public/img/car.webp (WebP q80).
 import bpy, math, os
 from mathutils import Vector
 
@@ -56,7 +58,7 @@ def toon(name, image, bands=(0.5, 0.78, 1.0)):
     L(shade, em.inputs['Color']); L(em.outputs[0], out.inputs['Surface'])
     return m
 
-bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'public', 'car.glb'))
+bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'storage', 'loft', 'car.glb'))
 objs = [o for o in bpy.data.objects if o.type == 'MESH']
 for o in objs:
     for i, ms in enumerate(o.material_slots):

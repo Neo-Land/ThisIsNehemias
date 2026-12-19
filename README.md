@@ -1,71 +1,61 @@
-# Nehemias Landaverde — Interactive 3D Portfolio
+# Nehemias Landaverde — Portfolio
 
 **Live: [nehemiaslandaverde.com](https://nehemiaslandaverde.com)** · works on desktop and phones
 
-![The intro: Neo walks in on a black floor that ripples under his feet, picks up his hackathon coin, and you flick it into a shooting star that slices the screen open into the loft](docs/preview.webp)
+![A SoHo street at dusk, from my own photo, with Neo, my cartoon self, on the cobblestones and our blue car parked on the right](docs/street.jpg)
 
-A portfolio you look around instead of scroll through. My 3D avatar, Neo, walks in on a black floor that ripples
-under each step and picks up his hackathon coin; you flick it up and it becomes a shooting star that slices the screen
-open in white light. Behind it is a sunlit loft where each part of the portfolio is a place in the room: a globe of
-places I've been, a garage for projects, and a campfire where my résumé floats, ready to read or download.
+A portfolio drawn over a photo I took walking through SoHo. The street is the menu: green street signs (Projects Ave,
+Résumé Pl, GitHub Blvd, LinkedIn Way) and words painted on the road (SAY HI, ABOUT) open each part of the portfolio,
+and marker scribbles circle things in the photo: the tower is my hackathon placing, the blue car is client work, the
+bin holds old versions of this site, and the street lamp turns the lights off. Neo, a cel-shaded render of my 3D
+avatar, walks the street in perspective to whatever you pick.
 
-A second home page, a golden-hour rooftop over the Manhattan skyline with project cards fanned around Neo, ran from
-October to December 2026. It's kept in [`storage/rooftop/`](storage/rooftop/) (not deployed): it had too much going
-on and took too long to load.
+It replaced a 3D site (Neo walking in on a ripple floor, then a sunlit loft, and for a while a skyline rooftop) that
+was over 4 MB of models; the street loads in about 380 KB. The 3D versions are kept in [`storage/`](storage/) (not
+deployed).
 
-Built from scratch with **three.js** (no framework, no build step), with the character made in **Tripo**, rigged in
-**Mixamo** and animated in **Blender**. Hosted on **Cloudflare** as a static site with a strict security policy.
-
-| | |
-|---|---|
-| ![Neo holding the coin](docs/coin.jpg) | ![The shooting-star streak](docs/flick.jpg) |
-| ![The loft overview](docs/loft.jpg) | ![The globe of places](docs/globe.jpg) |
-| ![The campfire résumé corner](docs/campfire.jpg) | ![The résumé opened to read](docs/resume.jpg) |
+Hand-built HTML, SVG, CSS and JavaScript (no framework, no build step), with the toon renders made in **Blender**.
+Hosted on **Cloudflare** as a static site with a strict security policy.
 
 ## Highlights
 
-- **A custom, rigged character.** Neo started as reference art, became a mesh in Tripo (image-to-3D), was
-  auto-rigged in Mixamo, and got custom animation keyed by hand in Blender (the coin pickup and palm-up turn).
-  Outfit variants (mechanic, swordsman) reuse his skeleton and skin weights.
-- **Fast despite the 3D.** Models went from 11.5 MB to about 4.3 MB: smooth decimation (Neo 97k → 30k triangles),
-  WebP textures and meshopt compression via glTF-Transform. The loft downloads while you watch the intro, and the
-  screen holds on white until its shaders are compiled, so it fades in without a flash. The scene only renders at
-  full rate while something moves (30 fps when idle, nothing at all behind the portfolio panel).
-- **Textures drawn in code.** The brick, worn plaster, floorboards, skyline and comic-book signs are painted on
-  `<canvas>` at runtime: zero bytes to download, and the plaster wears away differently on every visit.
-- **Real interactions.** A flick gesture for the coin, raycast hotspots for each corner of the room, camera flights
-  between them, a drag-to-spin globe with clickable pins, and a résumé you can open in-scene or download.
-- **Locked down.** Static hosting only (no server, database or forms), every dependency self-hosted and
-  version-pinned, a strict Content-Security-Policy (no inline scripts; the import map is allowed by hash), HSTS,
-  DNSSEC, a domain that refuses to send email (SPF `-all`, DMARC reject), a firewall rule against secret-file
-  probes, and a `security.txt`.
-- **Accessible.** Touch, mouse and keyboard; honours `prefers-reduced-motion`; the portfolio panel is a native
-  `<dialog>`; the résumé is a real PDF as well as a 3D page.
+- **My own photo as the stage.** Everything is drawn in the photo's own pixels (an SVG whose viewBox is the photo),
+  so the signs, scribbles and Neo stay pinned to the street at any screen size. Phones get a street you swipe along.
+- **A walking Neo in perspective.** Front, back and side walk cycles rendered from the 3D model in Blender as cel-shaded
+  sprite sheets. His size follows the street's perspective (height scales with distance below the horizon), and he
+  walks to whatever you open, to where you click, with the mouse wheel and arrow keys, or as you swipe on a phone.
+- **Hand-drawn by code.** The marker scribbles are seeded Catmull-Rom curves through a wobble filter that draw
+  themselves on when you hover; the road words are foreshortened and lean toward the vanishing point.
+- **Lights off.** The street lamp dims the photo; what you can click stays lit and glows.
+- **Light.** About 380 KB on first load (250 KB on phones), with the walk sheets fetched once the page is up.
+- **Locked down.** Static hosting only (no server, database or forms), everything self-hosted, a strict
+  Content-Security-Policy (no inline scripts or styles, no eval), HSTS, DNSSEC, a domain that refuses to send email
+  (SPF `-all`, DMARC reject), a firewall rule against secret-file probes, and a `security.txt`.
+- **Accessible.** Mouse, touch and keyboard; every sign and scribble is a real link or button with a name; honours
+  `prefers-reduced-motion`; the résumé is a real PDF.
 
 ## How it was built
 
-I designed the experience, made the 3D assets (Tripo, Mixamo, Blender), set up the hosting, and directed, reviewed
-and tested every change. The web code was written with **Claude Code**, an AI coding assistant, working from my
-direction. Every visual decision went through rounds of rendered screenshots on desktop and phone sizes before it
-shipped.
+I took the photo, designed the experience, made the 3D assets (Tripo, Mixamo, Blender), set up the hosting, and
+directed, reviewed and tested every change. The web code was written with **Claude Code**, an AI coding assistant,
+working from my direction. Every visual decision went through rounds of screenshots on desktop and phone sizes before
+it shipped.
 
-The full story, including the dead ends (a PS2-style low-poly look, a painted landscape through an archway, a
-hologram résumé) and the reasons they were cut, is in the build log: **[PROGRESS.md](PROGRESS.md)**.
+The full story, including the 3D versions and why they were put away, is in the build log: **[PROGRESS.md](PROGRESS.md)**.
 
 ## Tech
 
 | | |
 |---|---|
-| **3D / rendering** | three.js 0.170 (self-hosted), WebGL, custom canvas textures, meshopt-compressed glTF |
-| **Character & assets** | Tripo (image-to-3D), Mixamo (rigging, base animations), Blender (keyframing, decimation, export) |
-| **Asset pipeline** | glTF-Transform CLI (resample, WebP, meshopt), sharp (images, icons, previews) |
-| **Code** | Vanilla JavaScript modules, HTML, CSS (about 1,250 lines of scene and interaction code) |
+| **Page** | SVG over a WebP photo, vanilla JavaScript and CSS; no framework, no build step |
+| **Toon renders** | Blender 5 (EEVEE cel shading, Freestyle lines), scripted in Python; Pillow packs the sprite sheets |
+| **Character** | Tripo (image-to-3D), Mixamo (rigging, base animations), Blender (keyframing, decimation) |
 | **Hosting** | Cloudflare Workers static assets, auto-deployed from `main`; custom domain with DNSSEC |
 | **Built with** | Claude Code |
 
 ## Run it locally
 
-Any static server works (the page loads `.glb` models, so `file://` won't):
+Any static server works:
 
 ```bash
 python3 -m http.server 8000 --directory public
@@ -78,20 +68,23 @@ Then open <http://localhost:8000/>.
 | Path | What it is |
 |---|---|
 | `public/` | **The deployed site: only this folder is published** |
-| `public/index.html`, `app.js`, `style.css` | The site: the walk-in intro on the ripple floor, the coin flick, the loft, globe and résumé |
-| `storage/rooftop/` | The stored rooftop home page (not deployed); its README says how to bring it back |
-| `rooftop/` | Blender scripts for the stored rooftop: the build-and-bake, the Manhattan skyline, and the recipe that slims Neo |
-| `public/*.glb` | Neo, his outfit variants, the car, the coin and props (meshopt + WebP) |
-| `public/vendor/` | Self-hosted three.js, meshopt decoder, Earth textures, font (licences in `LICENSES.txt`) |
+| `public/index.html`, `street.js`, `street.css` | The street: signs, road words, scribbles, Neo's walk and the cards |
+| `public/img/` | The SoHo photo (desktop and phone sizes), Neo's sprite sheets and the car |
+| `public/vendor/fonts/` | Self-hosted fonts (licences in `LICENSES.txt`) |
 | `public/_headers`, `_redirects` | Security headers and redirects, applied by Cloudflare |
 | `public/prototypes/` | Client sites built in their own repos and copied in for preview (see below) |
+| `street/` | Blender scripts that render Neo's sprites and the car, the sprite packer, and my source photos |
+| `room/` | An earlier toon look test (a Blender room) |
+| `storage/loft/` | The stored walk-in intro and loft, with its 3D models (not deployed); its README says how to bring it back |
+| `storage/rooftop/` | The stored rooftop home page (not deployed) |
+| `rooftop/` | Blender scripts for the stored rooftop |
 | `wrangler.jsonc` | Cloudflare config: serve `public/` as static assets (no server code) |
 | `PROGRESS.md` | The build log: decisions, dead ends and gotchas |
 | `docs/` | Screenshots for this README |
 
 ## Client prototypes
 
-Client sites I build are previewed here until the client has a domain of their own, and are listed under Work in the portfolio panel.
+Client sites I build are previewed here until the client has a domain of their own, and are linked from the Client work card (the blue car).
 
 | Path | Site | Source |
 | --- | --- | --- |
@@ -108,6 +101,9 @@ In `public/_headers`, `/prototypes/*` is `noindex` and uses a referrer policy th
 
 ## Lessons learned
 
+From the 3D versions:
+
+
 - **Mixamo can't rig a mesh that comes with roughness/metallic textures** ("unable to map your existing skeleton").
   Upload the bare mesh and reattach materials afterwards.
 - **Download Mixamo animations *With Skin*.** Without it, clips rest in a T-pose while the rig rests in an A-pose,
@@ -123,21 +119,22 @@ In `public/_headers`, `/prototypes/*` is `noindex` and uses a referrer policy th
 
 ## Model compression
 
-Every `public/*.glb` is compressed with [glTF-Transform](https://gltf-transform.dev) (a dev-time CLI, never
-served). The site decodes them with the self-hosted meshopt decoder, which is why the CSP allows
-`'wasm-unsafe-eval'`. After re-exporting a model from Blender:
+The stored 3D sites' models (`storage/loft/*.glb`) are compressed with [glTF-Transform](https://gltf-transform.dev) (a dev-time CLI, never
+served). They're decoded with the self-hosted meshopt decoder, which is why the loft needs
+`'wasm-unsafe-eval'` in its CSP. After re-exporting a model from Blender:
 
 ```bash
 npx @gltf-transform/cli@4 resample in.glb a.glb      # animated models only
 npx @gltf-transform/cli@4 webp a.glb b.glb --quality 86
-npx @gltf-transform/cli@4 meshopt b.glb public/out.glb --level medium
+npx @gltf-transform/cli@4 meshopt b.glb storage/loft/out.glb --level medium
 ```
 
 ## What's next
 
-- **Projects corner:** the garage becomes a walk-through of Hobitual and Gamify.Life.
+- **More streets:** other photos of mine (Kaaterskill Falls, Broadway) as more places to walk.
+- **A better walk:** smoother turns between Neo's front, side and back cycles.
 
 ## License
 
 © Nehemias Landaverde. The code is public so it can be read and reviewed; all rights reserved. Third-party files
-in `public/vendor/` keep their own licences (see `LICENSES.txt`).
+in `public/vendor/` and `storage/loft/vendor/` keep their own licences (see `LICENSES.txt`).

@@ -314,12 +314,35 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - The rooftop's "Client work" card is gone, so AAJ Music is now a project under Work in the portfolio panel, linking
   to its prototype.
 
+## 18. The street (Dec 18)
+
+- The loft and the 3D characters were too heavy (over 4 MB of models), so the home page is now one of my own photos,
+  a SoHo street at dusk, with cartoon layers stuck on top, in the spirit of illustrated-room sites where the objects
+  are the links. A Blender toon room was tried first as a look test (`room/`), then dropped for the photo.
+- The page is an SVG whose viewBox is the photo (1333 × 2000), so every sign and scribble is placed in photo pixels.
+  Phones get a taller crop you swipe sideways along.
+- The menu: green NYC street signs (Projects Ave, Résumé Pl, GitHub Blvd, LinkedIn Way), clamped to the real lamp
+  posts or hung over the shop signs; and SAY HI and ABOUT painted on the road like SPEED BUMP, foreshortened and
+  leaning toward the vanishing point. A stop sign and a yield sign were tried for those two and cut.
+- Marker scribbles circle the tower (Hobitual's 3rd of 197), our car (client work), the bin (old versions) and the
+  lamp, which turns the lights off: the photo dims, and the clickable parts stay lit through soft-edged masks and
+  glow. A date-stamp hotspot was cut as pointless.
+- Neo is rendered from the 3D model in Blender: cel shading in EEVEE, a thin half-transparent brown silhouette line,
+  front, back and side walk cycles packed into WebP sprite sheets (`street/`). His height follows the street's
+  perspective (K × distance below the horizon), and he walks to what you open, where you click, with the wheel and
+  arrow keys, or as you swipe on a phone. The GitHub sign sits under his layer since it hangs low.
+- The car is the loft's model, repainted metallic blue in the shader and angled to the lane. A drive-off animation
+  was tried and cut: it now just sits parked over the car in the photo.
+- The intro and loft went into `storage/loft/` with their models and three.js; the CSP lost `'wasm-unsafe-eval'`,
+  the import-map hash and `blob:`, which only the loft needed. First load is about 380 KB (250 KB on phones).
+
 ---
 
 ### Gotchas worth keeping
 
-- If the `<script type="importmap">` block changes, recompute its SHA-256 and update `script-src` in `_headers`, or
+- If the stored loft comes back, its `<script type="importmap">` needs its SHA-256 in `script-src` in `_headers`, or
   the page won't run.
+- Browsers cache `street.js` and `street.css` hard during local testing; reload with the cache bypassed after edits.
 - Quantised glTF stores scale in the node transform: never overwrite a loaded node's position or scale; wrap it in a
   `THREE.Group` and move that.
 - glTF bones load in an animation pose, not the bind pose; anchor things to real skinned vertices, not bones.
