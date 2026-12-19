@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nehemias Landaverde — Portfolio</title>
-<meta name="description" content="Nehemias Landaverde — CS student at Montclair State. Projects, résumé and contact, on a SoHo street I photographed.">
+<meta name="description" content="Nehemias Landaverde — CS student at Montclair State. Projects, résumé and contact, on photos I took in New York.">
 <link rel="canonical" href="https://nehemiaslandaverde.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nehemias Landaverde — Portfolio">
@@ -22,14 +22,40 @@
 <link rel="preload" href="img/soho.webp" as="image" media="(min-width: 701px)">
 <link rel="preload" href="img/soho-800.webp" as="image" media="(max-width: 700px)">
 <link rel="preload" href="img/neo-idle.webp" as="image">
-<link rel="preload" href="vendor/fonts/bangers-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/special-elite-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/josefin-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="street.css">
 </head>
 <body>
-<main class="stage">
-  <figure class="print" id="print">
-    <svg id="scene" viewBox="0 0 1333 2000" aria-labelledby="scene-title">
+<header class="brand">
+  <h1><button type="button" class="brand-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">
+    <img src="favicon.svg" alt="" width="44" height="44"><span>Nehemias Landaverde</span><span class="sr">, open the menu</span>
+  </button></h1>
+  <p class="tagline">CS student at Montclair State. I build full-stack apps and odd little interactive things.</p>
+  <p class="hint" id="hint">Pick a sign on the street</p>
+</header>
+
+<nav class="menu glass" id="menu" aria-label="Site" hidden>
+  <button type="button" class="menu-x" id="menuClose" aria-label="Close the menu">×</button>
+  <ul id="menuList"></ul>
+</nav>
+<div class="scrim" id="scrim" hidden></div>
+
+<main class="desk" id="desk">
+  <figure class="print" data-scene="broadway" data-slot="left">
+    <svg class="scene" viewBox="0 0 1333 2000" role="img" aria-label="Broadway at dusk, looking downtown toward the Woolworth Building, from my own photo">
+      <image class="photo" width="1333" height="2000"/>
+    </svg>
+    <figcaption>broadway, nyc</figcaption>
+  </figure>
+  <figure class="print" data-scene="kaaterskill" data-slot="right">
+    <svg class="scene" viewBox="0 0 1125 2000" role="img" aria-label="Kaaterskill Falls from behind the waterfall, looking out over the pool and the hills, from my own photo">
+      <image class="photo" width="1125" height="2000"/>
+    </svg>
+    <figcaption>kaaterskill falls, ny</figcaption>
+  </figure>
+  <figure class="print focus" data-scene="soho" data-slot="center" id="print">
+    <svg id="scene" class="scene" viewBox="0 0 1333 2000" aria-labelledby="scene-title">
       <title id="scene-title">A SoHo street at dusk, from my own photo, with hand-drawn signs and Neo, my cartoon self, walking down the cobblestones</title>
       <defs>
         <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
@@ -49,17 +75,14 @@
     </svg>
     <figcaption>soho, nyc · 8.2.23</figcaption>
   </figure>
-
-  <aside class="panel" id="panel">
-    <header class="hello">
-      <h1>Nehemias <span>Landaverde</span></h1>
-      <p>CS student at Montclair State. I build full-stack apps and odd little interactive things.</p>
-      <p class="hint" id="hint">Pick a sign on the street ↖</p>
-    </header>
-    <section id="detail" class="detail" aria-live="polite"></section>
-    <button type="button" class="close" id="close" hidden>Back to the street</button>
-  </aside>
 </main>
+<!-- Neo steps out of one print into this layer, over everything, to cross to the next -->
+<svg class="overlay" id="overlay" aria-hidden="true"></svg>
+
+<aside class="drawer" id="panel" aria-label="Details">
+  <button type="button" class="close" id="close" aria-label="Close">×</button>
+  <section id="detail" class="detail glass" aria-live="polite"></section>
+</aside>
 <noscript>
   <nav class="fallback"><a href="Nehemias-Landaverde-Resume.pdf">Résumé (PDF)</a> · <a href="https://github.com/Neo-Land">GitHub</a> · <a href="https://www.linkedin.com/in/nehemiaslandaverde/">LinkedIn</a></nav>
 </noscript>

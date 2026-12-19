@@ -336,6 +336,24 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - The intro and loft went into `storage/loft/` with their models and three.js; the CSP lost `'wasm-unsafe-eval'`,
   the import-map hash and `blob:`, which only the loft needed. First load is about 380 KB (250 KB on phones).
 
+## 19. A desk of prints (Dec 18)
+
+- The SoHo photo already looked like a print, so two more of my portrait photos, Broadway and Kaaterskill Falls, now
+  sit behind it on a dark desk, angled and dimmed, spread out to fill a wide screen.
+- Each print is its own SVG in its photo's pixels, with its own horizon and perspective factor for Neo. Clicking a
+  print behind makes him walk to the edge of his street, step out into a full-page overlay SVG (screen pixels), walk
+  across the gap while his height eases from the old photo's scale to the new one's, and step into the new print,
+  which then swaps places with the front one. Opening a card while he's elsewhere walks him back to SoHo first.
+  Where he can stand in the two new photos is a guessed box (the slope at the falls, the front edge of Broadway).
+- The name moved to the top left with the star (the favicon) as the menu button. The menu is a left sheet in the
+  style of illustrated store sites: a row per section, with Projects, Places and Links folding open. Cards open in a
+  drawer on the right.
+- Type: Special Elite (a typewriter face, Apache 2.0) for the name and titles, Courier Prime (OFL) for body text,
+  self-hosted. The marker tags, signs and road words keep Bangers and Josefin Sans.
+- Colour went from cream paper, to navy and pale blue, to frosted glass: translucent panels with a backdrop blur and
+  a faint navy-silver tint, which reads better over the photos.
+- The two new photos load after the page is up (about 460 KB on desktop), so the first load is unchanged.
+
 ---
 
 ### Gotchas worth keeping
@@ -343,6 +361,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - If the stored loft comes back, its `<script type="importmap">` needs its SHA-256 in `script-src` in `_headers`, or
   the page won't run.
 - Browsers cache `street.js` and `street.css` hard during local testing; reload with the cache bypassed after edits.
+- Python's test server refuses connections when a page asks for many files at once on Windows; raise
+  `request_queue_size` if pages come up unstyled locally.
+- An unclosed `/*` in the stylesheet silently drops every rule after it.
 - Quantised glTF stores scale in the node transform: never overwrite a loaded node's position or scale; wrap it in a
   `THREE.Group` and move that.
 - glTF bones load in an animation pose, not the bind pose; anchor things to real skinned vertices, not bones.

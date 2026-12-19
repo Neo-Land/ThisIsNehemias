@@ -1,8 +1,9 @@
-// The street: hand-drawn signs and marker scribbles over a photo, each one opening a card in the panel.
-// Everything is drawn in the photo's own pixels (the SVG's viewBox is the photo, 1333 × 2000), so it scales with it.
+// The desk: three of my photos as prints. SoHo has hand-drawn signs and marker scribbles that open cards in the drawer;
+// Neo walks around inside a print, and walks out of it, over the frame, into another. Each print is drawn in its
+// photo's own pixels (the SVG's viewBox is the photo), so everything on it scales with it.
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
-const svg = $('scene'), signsG = $('signs'), featG = $('features'), detail = $('detail'), panel = $('panel'), closeBtn = $('close');
+const svg = $('scene'), signsG = $('signs'), featG = $('features'), detail = $('detail'), panel = $('panel'), closeBtn = $('close');   // svg: the SoHo print
 const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = matchMedia('(max-width: 700px)');
 
@@ -138,22 +139,35 @@ el('circle', { cx: 676, cy: 210, r: 46 }, coin); el('text', { x: 676, y: 212 }, 
 function night() { svg.classList.toggle('night'); }
 
 
-// ── Neo walks the street ─────────────────────────────────────────────────────────────────
-// The sprites (render_neo.py) are 347 × 560 frames covering 1.9 m, feet on the bottom edge. The street is a flat plane
-// seen at eye height, so his size is proportional to how far his feet are below the horizon.
-const FW = 347, FH = 560, HORIZON = 1250, K = 1.25;    // frame height (photo px) = K × (feet y − horizon)
+// ── the prints: each photo is its own scene, in its own pixels ───────────────────────────
+// horizon and k: Neo's height (photo px) = k × (feet y − horizon); box: where he can stand [x min, x max, y far, y near]
+const SCENES = {
+  soho: { w: 1333, horizon: 1250, k: 1.25, start: [530, 1930], src: 'img/soho.webp', small: 'img/soho-800.webp', name: 'SoHo, NYC' },
+  broadway: { w: 1333, horizon: 1480, k: 1.5, start: [680, 1990], box: [170, 1170, 1930, 1995], src: 'img/broadway.webp', small: 'img/broadway-800.webp', name: 'Broadway, NYC' },
+  kaaterskill: { w: 1125, horizon: 1120, k: 0.82, start: [780, 1965], box: [430, 1060, 1860, 1995], src: 'img/kaaterskill.webp', small: 'img/kaaterskill-800.webp', name: 'Kaaterskill Falls, NY' },
+};
+const prints = {}; document.querySelectorAll('.print').forEach((p) => { prints[p.dataset.scene] = p; });
+const sceneSvg = (id) => prints[id].querySelector('svg.scene');
+let focused = 'soho';
+
+// ── Neo walks ────────────────────────────────────────────────────────────────────────────
+// The sprites (render_neo.py) are 347 × 560 frames covering 1.9 m, feet on the bottom edge. Each street is a flat plane
+// seen at eye height, so his size is proportional to how far his feet are below that photo's horizon.
+const FW = 347, FH = 560, HORIZON = SCENES.soho.horizon;
 const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: 'img/neo-back.webp', side: 'img/neo-side.webp' };
-const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble');
-const Y_FAR = 1430;
-const yNear = () => phone.matches ? 1800 : 1975;      // on phones he stays a little further off, so he doesn't hide the signs
-function clampToStreet(x, y) {                         // the cobbles narrow toward the vanishing point
-  y = Math.min(yNear(), Math.max(Y_FAR, y));
-  const t = (y - HORIZON) / 680, half = K * (y - HORIZON) * 0.12;
+const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
+const yNear = () => phone.matches ? 1800 : 1975;      // on phones he stays a little further off in SoHo, so he doesn't hide the signs
+function clampTo(id, x, y) {
+  const sc = SCENES[id];
+  if (sc.box) { const [x0, x1, y0, y1] = sc.box; return [Math.min(x1, Math.max(x0, x)), Math.min(y1, Math.max(y0, y))]; }
+  y = Math.min(yNear(), Math.max(1430, y));            // SoHo: the cobbles narrow toward the vanishing point
+  const t = (y - HORIZON) / 680, half = sc.k * (y - HORIZON) * 0.12;
   return [Math.min(560 + 690 * t - half, Math.max(560 - 440 * t + half, x)), y];
 }
-const neo = { x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0 };
+const neo = { scene: 'soho', x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null };
+const heightAt = () => neo.air ? neo.air.h : SCENES[neo.scene].k * (neo.y - SCENES[neo.scene].horizon);
 function draw() {
-  const h = K * (neo.y - HORIZON), w = h * FW / FH;
+  const h = heightAt(), w = h * FW / FH;
   view.setAttribute('x', neo.x - w / 2); view.setAttribute('y', neo.y - h); view.setAttribute('width', w); view.setAttribute('height', h);
   view.setAttribute('viewBox', `${neo.frame * FW} 0 ${FW} ${FH}`);
   neoG.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
@@ -164,26 +178,91 @@ function face(dir, flip = false) {
   if (dir !== neo.dir) { sheet.setAttribute('href', SHEETS[dir]); sheet.setAttribute('width', dir === 'idle' ? FW : FW * 8); neo.dir = dir; neo.frame = 0; }
   neo.flip = flip;
 }
-function walkTo(x, y) { [neo.tx, neo.ty] = clampToStreet(x, y); if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); } }
+function step(dx, dy, dist, h, dt) {                   // one frame of walking toward (dx, dy); returns how far he went
+  const d = Math.min(dist, h * 0.62 * dt);             // about 1.1 m/s, slower on screen when far
+  if (Math.abs(dx) > Math.abs(dy) * 1.4) face('side', dx < 0); else face(dy < 0 ? 'back' : 'front');
+  neo.walked += d;
+  const stride = h * 0.11;                             // a frame per ~0.2 m: 8 frames is one full two-step cycle
+  if (neo.walked > stride) { neo.walked %= stride; neo.frame = (neo.frame + 1) % 8; }
+  return d;
+}
+// he walks to a spot in the scene he's in; `then` runs when he gets there
+function walkTo(x, y, then) {
+  [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null;
+  if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); const f = neo.arrive; neo.arrive = null; f?.(); }
+}
 let last = performance.now();
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  const dx = neo.tx - neo.x, dy = neo.ty - neo.y, dist = Math.hypot(dx, dy);
-  if (dist > 3) {
-    const h = K * (neo.y - HORIZON), step = Math.min(dist, h * 0.62 * dt);   // about 1.1 m/s, slower on screen when far
-    neo.x += dx / dist * step; neo.y += dy / dist * step;
-    if (Math.abs(dx) > Math.abs(dy) * 1.4) face('side', dx < 0); else face(dy < 0 ? 'back' : 'front');
-    neo.walked += step;
-    const stride = h * 0.11;                           // a frame per ~0.2 m: 8 frames is one full two-step cycle
-    if (neo.walked > stride) { neo.walked %= stride; neo.frame = (neo.frame + 1) % 8; }
-    draw();
-  } else if (neo.dir !== 'idle') { face('idle'); draw(); }
+  if (neo.air) air(dt);
+  else {
+    const dx = neo.tx - neo.x, dy = neo.ty - neo.y, dist = Math.hypot(dx, dy);
+    if (dist > 3) { const d = step(dx, dy, dist, heightAt(), dt); neo.x += dx / dist * d; neo.y += dy / dist * d; draw(); }
+    else {
+      if (neo.dir !== 'idle') { face('idle'); draw(); }
+      if (neo.arrive) { const f = neo.arrive; neo.arrive = null; f(); }
+    }
+  }
   requestAnimationFrame(tick);
 }
 draw(); requestAnimationFrame(tick);
 addEventListener('load', () => Object.values(SHEETS).forEach((u) => { new Image().src = u; }));   // walk sheets after the page is up
 
-// where he goes for each card: under its sign, or next to the thing it's about
+// ── crossing: he walks out of one print, over its frame, into the next, and that one comes to the front ──
+const parts = [shadow, neoG, bubble];
+function putIn(id) {                                   // Neo's three layers into a scene (SoHo: under the signs)
+  const s = sceneSvg(id), before = id === 'soho' ? signsG : null;
+  parts.forEach((n) => s.insertBefore(n, before));
+}
+const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).getScreenCTM());
+const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
+let crossing = false;
+function cross(to, then) {
+  if (to === neo.scene) { if (to !== focused) focus(to); then?.(); return; }
+  if (crossing) return;
+  crossing = true; bubble.classList.remove('on'); closeMenu();
+  const from = neo.scene, fromC = prints[from].getBoundingClientRect(), toC = prints[to].getBoundingClientRect();
+  const leftward = phone.matches ? prints[to].dataset.slot === 'left' : toC.left + toC.width / 2 < fromC.left + fromC.width / 2;
+  const sc = SCENES[to], entry = clampTo(to, leftward ? 99999 : -99999, sc.start[1]);   // in on the side facing where he came from
+  if (quiet || phone.matches) {                        // phones show one print at a time: step out, swap, step in
+    const done = () => { neo.scene = to; [neo.x, neo.y] = entry; putIn(to); focus(to); draw(); centre();
+      walkTo(...sc.start, () => { crossing = false; centre(true); then?.(); }); };
+    if (quiet) return done();
+    return walkTo(leftward ? -99999 : 99999, neo.y, done);
+  }
+  walkTo(leftward ? -99999 : 99999, neo.y, () => {   // to the edge of his street first
+    const a = toScreen(from, neo.x, neo.y), b = toScreen(to, ...entry);
+    const h0 = heightAt() * scaleOf(from), h1 = sc.k * (entry[1] - sc.horizon) * scaleOf(to);
+    overlay.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+    neo.air = { a: [a.x, a.y], b: [b.x, b.y], h0, h1, h: h0, t: 0, len: Math.hypot(b.x - a.x, b.y - a.y), to, entry, then };
+    neo.x = a.x; neo.y = a.y; parts.forEach((n) => overlay.appendChild(n)); draw();
+  });
+}
+function air(dt) {                                     // walking across the desk, in screen pixels, growing or shrinking as he goes
+  const A = neo.air, speed = Math.max(A.h0, A.h1) * 0.75;
+  A.t = Math.min(1, A.t + speed * dt / A.len);
+  const e = A.t, lift = Math.sin(Math.PI * e) * Math.min(60, A.len * 0.08);   // a little arc as he steps over the frames
+  const x = A.a[0] + (A.b[0] - A.a[0]) * e, y = A.a[1] + (A.b[1] - A.a[1]) * e - lift;
+  A.h = A.h0 + (A.h1 - A.h0) * e;
+  step(x - neo.x, 0, Math.abs(x - neo.x) + 1e-6, A.h, dt);
+  face('side', A.b[0] < A.a[0]);
+  neo.x = x; neo.y = y; draw();
+  if (A.t < 1) return;
+  neo.air = null; neo.scene = A.to; [neo.x, neo.y] = A.entry; putIn(A.to); draw();
+  focus(A.to);
+  setTimeout(() => walkTo(...SCENES[A.to].start, () => { crossing = false; A.then?.(); }), 350);
+}
+function focus(id) {                                   // the print he's in comes to the middle; the one there takes its place
+  if (id === focused) return;
+  const a = prints[id], b = prints[focused], slot = a.dataset.slot;
+  a.dataset.slot = 'center'; b.dataset.slot = slot;
+  a.classList.add('focus'); b.classList.remove('focus');
+  b.removeAttribute('id'); a.id = 'print';
+  focused = id; loadPhoto(id); hint(); menuMarks();
+}
+Object.entries(prints).forEach(([id, p]) => p.addEventListener('click', () => { if (id !== focused) cross(id); }));
+
+// where he goes for each card: under its sign, or next to the thing it's about (all in SoHo)
 const STAND = { about: [430, 1730], projects: [300, 1640], resume: [1000, 1640], contact: [470, 1570], hobitual: [600, 1450],
   client: [640, 1500], bin: [1080, 1700] };
 
@@ -191,60 +270,112 @@ const STAND = { about: [430, 1730], projects: [300, 1640], resume: [1000, 1640],
 el('path', { d: 'M540 1010 Q540 960 590 960 L860 960 Q910 960 910 1010 L910 1050 Q910 1100 860 1100 L680 1100 L620 1150 L640 1100 L590 1100 Q540 1100 540 1050 Z' }, bubble);
 el('text', { x: 725, y: 1018 }, bubble).textContent = "HEY, I'M NEO!";
 el('text', { x: 725, y: 1062 }, bubble).textContent = 'CLICK THE STREET';
-neoG.addEventListener('mouseenter', () => bubble.classList.add('on'));
+neoG.addEventListener('mouseenter', () => { if (!neo.air) bubble.classList.add('on'); });
 neoG.addEventListener('mouseleave', () => bubble.classList.remove('on'));
 neoG.addEventListener('click', (e) => { e.stopPropagation(); bubble.classList.toggle('on'); });
 
-// click or tap the street and he walks there
-const toPhoto = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
-$('photo').addEventListener('click', (e) => walkTo(...toPhoto(e)));
+// click or tap the ground and he walks there
+const toPhoto = (id, e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(sceneSvg(id).getScreenCTM().inverse()); return [p.x, p.y]; };
+Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEventListener('click', (e) => {
+  if (id === focused && id === neo.scene && !crossing) { e.stopPropagation(); walkTo(...toPhoto(id, e)); }
+}));
 // desktop: scrolling walks him up and down the street; arrow keys walk him around
-$('print').addEventListener('wheel', (e) => {
-  if (phone.matches) return;
+$('desk').addEventListener('wheel', (e) => {
+  if (phone.matches || crossing || neo.scene !== focused) return;
   e.preventDefault(); walkTo(neo.tx, neo.ty - e.deltaY * 0.5);
 }, { passive: false });
 addEventListener('keydown', (e) => {
   const k = { ArrowLeft: [-70, 0], ArrowRight: [70, 0], ArrowUp: [0, -45], ArrowDown: [0, 45] }[e.key];
-  if (!k || e.target.closest?.('a, button, [tabindex]')) return;
+  if (!k || crossing || e.target.closest?.('a, button, [tabindex], summary')) return;
   e.preventDefault(); walkTo(neo.tx + k[0], neo.ty + k[1]);
 });
 
-// ── the panel ────────────────────────────────────────────────────────────────────────────
+// ── the drawer ───────────────────────────────────────────────────────────────────────────
 let current = null;
 function open(id, from) {
-  document.querySelectorAll('.on').forEach((n) => n !== bubble && n.classList.remove('on'));
+  if (!CARDS[id]) return;
+  document.querySelectorAll('.sign.on, .feat.on, .road.on').forEach((n) => n.classList.remove('on'));
   from?.classList.add('on');
-  detail.innerHTML = CARDS[id]; current = id;
-  if (STAND[id]) walkTo(...STAND[id]);
-  panel.classList.add('open'); closeBtn.hidden = false;
+  detail.innerHTML = CARDS[id]; current = id; closeMenu();
+  document.body.classList.add('drawer-open'); panel.scrollTop = 0;
   if (id === 'hobitual') svg.appendChild(coin); else coin.remove();
   history.replaceState(null, '', `#${id}`);
-  if (matchMedia('(max-width: 700px)').matches) panel.scrollTop = 0;
-  else detail.scrollIntoView({ block: 'nearest', behavior: quiet ? 'auto' : 'smooth' });
+  const stand = STAND[id] || STAND[id.replace(/^proj\d$/, 'projects')];
+  if (stand) cross('soho', () => walkTo(...stand));
 }
 function shut() {
-  detail.innerHTML = ''; current = null; panel.classList.remove('open'); closeBtn.hidden = true; coin.remove();
-  document.querySelectorAll('.sign.on, .feat.on').forEach((n) => n.classList.remove('on'));
+  detail.innerHTML = ''; current = null; document.body.classList.remove('drawer-open'); coin.remove();
+  document.querySelectorAll('.sign.on, .feat.on, .road.on').forEach((n) => n.classList.remove('on'));
   history.replaceState(null, '', location.pathname);
 }
 closeBtn.addEventListener('click', shut);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) shut(); });
-const start = location.hash.slice(1); if (CARDS[start]) open(start);
+PROJECTS.forEach((p, i) => { CARDS[`proj${i}`] = `<p class="kicker">Projects</p><h2>${p.title}</h2>${proj(p).replace(/<h3>.*?<\/h3>/, '')}`; });
 
-// ── phones: crop the sky so the street fills the height, start the swipe centred on Neo ──
+// ── the menu: the star opens it ──────────────────────────────────────────────────────────
+const menu = $('menu'), menuBtn = $('menuBtn'), scrim = $('scrim');
+const row = (label, act) => `<li><button type="button" class="row" data-act="${act}">${label}</button></li>`;
+const link = (label, href) => `<li><a href="${href}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${label}${href.startsWith('http') ? ' ↗' : ''}</a></li>`;
+$('menuList').innerHTML = [
+  row('About me', 'card:about'),
+  `<li><details><summary>Projects</summary><ul>${row('All projects', 'card:projects')}${PROJECTS.map((p, i) => row(p.title, `card:proj${i}`)).join('')}</ul></details></li>`,
+  row('Client work', 'card:client'),
+  row('Résumé', 'card:resume'),
+  row('Say hi', 'card:contact'),
+  `<li><details><summary>Places</summary><ul>${Object.entries(SCENES).map(([id, sc]) => row(sc.name, `go:${id}`)).join('')}</ul></details></li>`,
+  row('Old versions', 'card:bin'),
+  `<li><details><summary>Links</summary><ul>${link('GitHub', 'https://github.com/Neo-Land')}${link('LinkedIn', 'https://www.linkedin.com/in/nehemiaslandaverde/')}${link('Email', `mailto:${EMAIL}`)}${link('Résumé (PDF)', 'Nehemias-Landaverde-Resume.pdf')}</ul></details></li>`,
+].join('');
+function menuMarks() { menu.querySelectorAll('[data-act^="go:"]').forEach((b) => b.classList.toggle('here', b.dataset.act === `go:${focused}`)); }
+menuMarks();
+function openMenu() {
+  menu.hidden = false; scrim.hidden = false; document.body.classList.add('menu-open'); menuBtn.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => menu.querySelector('button, a, summary').focus({ preventScroll: true }));
+}
+function closeMenu() {
+  if (!document.body.classList.contains('menu-open')) return;
+  document.body.classList.remove('menu-open'); scrim.hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
+  setTimeout(() => { if (!document.body.classList.contains('menu-open')) menu.hidden = true; }, 450);
+}
+menuBtn.addEventListener('click', () => (document.body.classList.contains('menu-open') ? closeMenu() : openMenu()));
+$('menuClose').addEventListener('click', () => { closeMenu(); menuBtn.focus(); });
+scrim.addEventListener('click', closeMenu);
+menu.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) { if (e.target.closest('a')) closeMenu(); return; }
+  const [kind, arg] = b.dataset.act.split(':');
+  closeMenu();
+  if (kind === 'card') open(arg); else cross(arg);
+});
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.body.classList.contains('menu-open')) { closeMenu(); menuBtn.focus(); } else if (current) shut();
+});
+
+// ── photos, sizes, phones ────────────────────────────────────────────────────────────────
+function loadPhoto(id) {
+  const src = phone.matches ? SCENES[id].small : SCENES[id].src;
+  sceneSvg(id).querySelector('.photo').setAttribute('href', src);
+  if (id === 'soho') document.querySelectorAll('.lit').forEach((im) => im.setAttribute('href', src));
+}
+function hint() {
+  const where = focused === 'soho' ? 'pick a sign on the street' : 'click the photo to walk around';
+  $('hint').textContent = phone.matches ? (focused === 'soho' ? 'Swipe along the street, tap a sign' : 'Tap the star for more places') : `★ for the menu · ${where}`;
+}
+function centre(smooth) {                              // phones: scroll the print so Neo is in view
+  if (!phone.matches || neo.scene !== focused) return;
+  const p = prints[focused], s = sceneSvg(focused);
+  p.scrollTo({ left: (neo.x / SCENES[focused].w) * s.getBoundingClientRect().width - innerWidth / 2, behavior: smooth && !quiet ? 'smooth' : 'auto' });
+}
 function fit() {
-  [neo.x, neo.y] = clampToStreet(neo.x, neo.y); [neo.tx, neo.ty] = clampToStreet(neo.tx, neo.ty); draw();
-  $('hint').textContent = phone.matches ? 'Swipe along the street, tap a sign' : 'Pick a sign on the street ↖';
-  svg.setAttribute('viewBox', phone.matches ? '0 560 1333 1440' : '0 0 1333 2000');
-  const src = phone.matches ? 'img/soho-800.webp' : 'img/soho.webp';
-  $('photo').setAttribute('href', src);
-  document.querySelectorAll('.lit').forEach((im) => im.setAttribute('href', src));
-  if (phone.matches) { const p = $('print'); p.scrollLeft = (neo.x / 1333) * svg.getBoundingClientRect().width - innerWidth / 2; }
+  if (!neo.air) { [neo.x, neo.y] = clampTo(neo.scene, neo.x, neo.y); [neo.tx, neo.ty] = clampTo(neo.scene, neo.tx, neo.ty); draw(); }
+  Object.entries(SCENES).forEach(([id, sc]) => sceneSvg(id).setAttribute('viewBox', phone.matches ? `0 560 ${sc.w} 1440` : `0 0 ${sc.w} 2000`));
+  loadPhoto(focused); hint(); centre();
 }
 phone.addEventListener('change', fit); fit();
-$('print').addEventListener('scroll', () => {
-  if (!phone.matches) return;
-  const p = $('print'), scale = svg.getBoundingClientRect().width / 1333;
+addEventListener('load', () => { if (!phone.matches) Object.keys(SCENES).forEach(loadPhoto); });   // the prints behind, once the page is up
+Object.values(prints).forEach((p) => p.addEventListener('scroll', () => {
+  if (!phone.matches || p !== prints[focused] || crossing || neo.scene !== focused) return;
+  const scale = sceneSvg(focused).getBoundingClientRect().width / SCENES[focused].w;
   walkTo((p.scrollLeft + innerWidth / 2) / scale, neo.ty);
-}, { passive: true });
+}, { passive: true }));
+const start = location.hash.slice(1); if (CARDS[start]) open(start);
 requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('ready')));

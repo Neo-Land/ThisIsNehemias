@@ -4,11 +4,12 @@
 
 ![A SoHo street at dusk, from my own photo, with Neo, my cartoon self, on the cobblestones and our blue car parked on the right](docs/street.jpg)
 
-A portfolio drawn over a photo I took walking through SoHo. The street is the menu: green street signs (Projects Ave,
-Résumé Pl, GitHub Blvd, LinkedIn Way) and words painted on the road (SAY HI, ABOUT) open each part of the portfolio,
-and marker scribbles circle things in the photo: the tower is my hackathon placing, the blue car is client work, the
-bin holds old versions of this site, and the street lamp turns the lights off. Neo, a cel-shaded render of my 3D
-avatar, walks the street in perspective to whatever you pick.
+A portfolio laid out like prints of my own photos on a desk: SoHo in front, Broadway and Kaaterskill Falls tucked
+behind it. On the SoHo street, green street signs (Projects Ave, Résumé Pl, GitHub Blvd, LinkedIn Way) and words
+painted on the road (SAY HI, ABOUT) open each part of the portfolio, and marker scribbles circle things in the photo:
+the tower is my hackathon placing, the blue car is client work, the bin holds old versions of this site, and the
+street lamp turns the lights off. Neo, a cel-shaded render of my 3D avatar, walks the street in perspective to
+whatever you pick, and when you click another print he walks out of his photo, over its frame, and into the next.
 
 It replaced a 3D site (Neo walking in on a ripple floor, then a sunlit loft, and for a while a skyline rooftop) that
 was over 4 MB of models; the street loads in about 380 KB. The 3D versions are kept in [`storage/`](storage/) (not
@@ -26,6 +27,11 @@ Hosted on **Cloudflare** as a static site with a strict security policy.
   walks to whatever you open, to where you click, with the mouse wheel and arrow keys, or as you swipe on a phone.
 - **Hand-drawn by code.** The marker scribbles are seeded Catmull-Rom curves through a wobble filter that draw
   themselves on when you hover; the road words are foreshortened and lean toward the vanishing point.
+- **Walking out of the frame.** Click a print behind and Neo walks to the edge of his street, steps out into a layer
+  over the whole page, crosses the desk growing or shrinking to the next photo's scale, steps in, and that print slides
+  to the front. On phones, where you see one print at a time, he walks off one side and in from the other.
+- **Menu and cards on glass.** The star by my name opens a frosted-glass menu with every section and link; cards open
+  in a glass drawer. Names and titles are set in a typewriter face (Special Elite), body text in Courier Prime.
 - **Lights off.** The street lamp dims the photo; what you can click stays lit and glows.
 - **Light.** About 380 KB on first load (250 KB on phones), with the walk sheets fetched once the page is up.
 - **Locked down.** Static hosting only (no server, database or forms), everything self-hosted, a strict
@@ -68,8 +74,8 @@ Then open <http://localhost:8000/>.
 | Path | What it is |
 |---|---|
 | `public/` | **The deployed site: only this folder is published** |
-| `public/index.html`, `street.js`, `street.css` | The street: signs, road words, scribbles, Neo's walk and the cards |
-| `public/img/` | The SoHo photo (desktop and phone sizes), Neo's sprite sheets and the car |
+| `public/index.html`, `street.js`, `street.css` | The desk of prints, the street's signs and scribbles, Neo's walk between prints, the menu and cards |
+| `public/img/` | The three photos (desktop and phone sizes), Neo's sprite sheets and the car |
 | `public/vendor/fonts/` | Self-hosted fonts (licences in `LICENSES.txt`) |
 | `public/_headers`, `_redirects` | Security headers and redirects, applied by Cloudflare |
 | `public/prototypes/` | Client sites built in their own repos and copied in for preview (see below) |
@@ -131,7 +137,7 @@ npx @gltf-transform/cli@4 meshopt b.glb storage/loft/out.glb --level medium
 
 ## What's next
 
-- **More streets:** other photos of mine (Kaaterskill Falls, Broadway) as more places to walk.
+- **More on the other prints:** cards and hotspots of their own for Broadway and Kaaterskill Falls.
 - **A better walk:** smoother turns between Neo's front, side and back cycles.
 
 ## License
