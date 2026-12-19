@@ -2,7 +2,7 @@
 # Run: python street/pack_sprites.py
 from PIL import Image; import glob, os
 D = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(D, 'out', 'frames'); dst = os.path.join(D, '..', 'public', 'img')
-for name in ('front', 'back', 'side', 'idle'):
+for name in os.environ.get('ONLY', 'front back side idle swim').split():
     frames = [Image.open(f) for f in sorted(glob.glob(os.path.join(src, f'{name}_*.png')), key=lambda f: int(f.rsplit('_', 1)[1][:-4]))]
     w, h = frames[0].size
     sheet = Image.new('RGBA', (w * len(frames), h))

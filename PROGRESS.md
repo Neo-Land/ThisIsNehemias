@@ -354,6 +354,17 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   a faint navy-silver tint, which reads better over the photos.
 - The two new photos load after the page is up (about 460 KB on desktop), so the first load is unchanged.
 
+## 20. A swim at the falls (Dec 18)
+
+- The pool at Kaaterskill is a hand-traced polygon in the photo's pixels, with a jump-off point on the rocks. Walking
+  near it (or clicking the water) makes Neo hop in an arc to the spot, splash (a ring and some drops), and sink to
+  chest depth. In the water his y is the waterline: a clip path cuts him there, he bobs, and three rings ripple out.
+- `render_neo.py` gained a treading pose (`ONLY=swim`): the idle pose with the arm bones aimed by hand, upper arms
+  out and down, forearms forward, sculling over six frames. It's front-on (no turn) so both hands fit the frame.
+- Below the surface a `<use>` copy of his sprite is blurred, tinted toward the water and masked by a gradient, so his
+  legs show faintly and fade out by mid-thigh.
+- Leaving for another print or opening a card climbs him out first. Reduced motion skips the jump and splash.
+
 ---
 
 ### Gotchas worth keeping

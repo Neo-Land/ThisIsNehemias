@@ -30,6 +30,9 @@ Hosted on **Cloudflare** as a static site with a strict security policy.
 - **Walking out of the frame.** Click a print behind and Neo walks to the edge of his street, steps out into a layer
   over the whole page, crosses the desk growing or shrinking to the next photo's scale, steps in, and that print slides
   to the front. On phones, where you see one print at a time, he walks off one side and in from the other.
+- **A swim at the falls.** At Kaaterskill Falls, click the water and Neo walks to the edge of the rocks and jumps in
+  with a splash. In the pool he treads water chest-deep, arms out (a pose rendered for it), with ripples round him and
+  his legs blurred and fading below the surface; click the land and he climbs back out.
 - **Menu and cards on glass.** The star by my name opens a frosted-glass menu with every section and link; cards open
   in a glass drawer. Names and titles are set in a typewriter face (Special Elite), body text in Courier Prime.
 - **Lights off.** The street lamp dims the photo; what you can click stays lit and glows.

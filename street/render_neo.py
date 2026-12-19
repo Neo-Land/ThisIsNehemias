@@ -2,10 +2,10 @@
 # The camera matches the photo: eye height about 1.5 m, looking level, so his eye line sits on the photo's horizon.
 # Run from the repo root:
 #   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P street/render_neo.py
-# Writes street/out/frames/{front,back,side}_0..7.png (the walk cycle) and idle_0.png, then street/pack_sprites.py
-# packs them into sprite sheets. Env: H=560 (frame height, px) LINE=0.8 (ink line width, px; 0 = no line)
+# Writes street/out/frames/{front,back,side}_0..7.png (the walk cycle), idle_0.png and swim_0..5.png (treading water,
+# arms out, sculling), then street/pack_sprites.py packs them into sprite sheets. ONLY=swim renders just one sheet. Env: H=560 (frame height, px) LINE=0.8 (ink line width, px; 0 = no line)
 import bpy, math, os
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 ROOT = os.getcwd(); OUT = os.path.join(ROOT, 'street', 'out'); os.makedirs(OUT, exist_ok=True)
 E = os.environ.get
@@ -95,11 +95,29 @@ ls = fs.linesets[0]; ls.select_silhouette = True; ls.select_border = ls.select_c
 ls.linestyle = ls.linestyle or bpy.data.linestyles.new('ink'); ls.linestyle.color = (0.12, 0.08, 0.06); ls.linestyle.alpha = 0.55
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 
+# treading water: the idle pose with the arms posed by hand, upper arms out and down, forearms forward, sculling in and out
+SWIM_FRAMES = 6
+def tread(phase):
+    pose(idle, 0, 0); arm.animation_data.action = None   # keep the evaluated pose, then override the arms
+    a = math.sin(2 * math.pi * phase / SWIM_FRAMES)
+    for side, s in (('Left', 1), ('Right', -1)):
+        for bone, d in ((f'mixamorig:{side}Arm', (s * 0.62, -0.62, 0.38)),
+                        (f'mixamorig:{side}ForeArm', (s * (0.42 + 0.22 * a), -0.05 - 0.08 * a, 0.95)),
+                        (f'mixamorig:{side}Hand', (s * (0.5 + 0.22 * a), -0.12, 0.85))):
+            pb = arm.pose.bones[bone]; bpy.context.view_layer.update()
+            m = pb.matrix.copy(); y = Vector((m[0][1], m[1][1], m[2][1]))
+            r = y.rotation_difference(Vector(d).normalized()).to_matrix()
+            pb.matrix = Matrix.Translation(m.to_translation()) @ (r @ m.to_3x3()).to_4x4()
+    bpy.context.view_layer.update()
+
 # sheets: front (walking toward you), back (walking away), side (walking right; left is the mirror), idle (one frame)
 JOBS = [('front', act, 0, WALK_FRAMES), ('back', act, 180, WALK_FRAMES), ('side', act, 90, WALK_FRAMES), ('idle', idle, -12, [0])]
+JOBS.append(('swim', None, -12, range(SWIM_FRAMES)))
+if E('ONLY'): JOBS = [j for j in JOBS if j[0] == E('ONLY')]
 for name, action, rot, frames in JOBS:
     for i, f in enumerate(frames):
-        pose(action, f, rot)
+        if name == 'swim': tread(f)
+        else: pose(action, f, rot)
         sc.render.filepath = os.path.join(OUT, 'frames', f'{name}_{i}.png')
         bpy.ops.render.render(write_still=True)
 print('WROTE frames', W, 'x', H, 'px; 1 px =', SPAN / H, 'm')

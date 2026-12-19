@@ -154,32 +154,61 @@ let focused = 'soho';
 // The sprites (render_neo.py) are 347 × 560 frames covering 1.9 m, feet on the bottom edge. Each street is a flat plane
 // seen at eye height, so his size is proportional to how far his feet are below that photo's horizon.
 const FW = 347, FH = 560, HORIZON = SCENES.soho.horizon;
-const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: 'img/neo-back.webp', side: 'img/neo-side.webp' };
+const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: 'img/neo-back.webp', side: 'img/neo-side.webp', swim: 'img/neo-swim.webp' };
+const FRAMES = { idle: 1, swim: 6 };                  // frames per sheet; the walk sheets have 8
 const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
 const yNear = () => phone.matches ? 1800 : 1975;      // on phones he stays a little further off in SoHo, so he doesn't hide the signs
 function clampTo(id, x, y) {
   const sc = SCENES[id];
+  if (id === 'kaaterskill' && neo.water) return inPool(x, y);
   if (sc.box) { const [x0, x1, y0, y1] = sc.box; return [Math.min(x1, Math.max(x0, x)), Math.min(y1, Math.max(y0, y))]; }
   y = Math.min(yNear(), Math.max(1430, y));            // SoHo: the cobbles narrow toward the vanishing point
   const t = (y - HORIZON) / 680, half = sc.k * (y - HORIZON) * 0.12;
   return [Math.min(560 + 690 * t - half, Math.max(560 - 440 * t + half, x)), y];
 }
-const neo = { scene: 'soho', x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null };
+const neo = { scene: 'soho', x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null,
+  water: false, sub: 0, anim: null, swimTo: null };   // in the pool: y is the waterline, sub is how much of him is under it
+const SUB = 0.58;                                      // in the pool, the water comes up to his chest
 const heightAt = () => neo.air ? neo.air.h : SCENES[neo.scene].k * (neo.y - SCENES[neo.scene].horizon);
+const falls = sceneSvg('kaaterskill');
+const clipRect = el('rect', { x: -5000, width: 12000 }, el('clipPath', { id: 'waterline', clipPathUnits: 'userSpaceOnUse' }, el('defs', {}, falls)));
+const fdefs = clipRect.parentNode.parentNode;
+const murk = el('filter', { id: 'murk', x: '-20%', y: '-20%', width: '140%', height: '140%' }, fdefs);
+el('feGaussianBlur', { stdDeviation: 4 }, murk);
+el('feColorMatrix', { values: '.5 .1 .1 0 .06  .1 .6 .15 0 .1  .1 .15 .6 0 .14  0 0 0 1 0' }, murk);   // toward the pool's green-grey
+const fade = el('linearGradient', { id: 'deep', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 }, fdefs);
+el('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': .9 }, fade); el('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, fade);
+const deepRect = el('rect', { x: -5000, width: 12000, fill: 'url(#deep)' }, el('mask', { id: 'below', maskUnits: 'userSpaceOnUse', x: -5000, y: -5000, width: 12000, height: 12000 }, fdefs));
+const under = el('use', { href: '#neoView', filter: 'url(#murk)', mask: 'url(#below)', class: 'under', 'aria-hidden': 'true' });
+const ripples = el('g', { class: 'ripples', 'aria-hidden': 'true' }, falls);
+for (let i = 0; i < 3; i++) el('ellipse', { rx: 150, ry: 40 }, ripples);
 function draw() {
   const h = heightAt(), w = h * FW / FH;
-  view.setAttribute('x', neo.x - w / 2); view.setAttribute('y', neo.y - h); view.setAttribute('width', w); view.setAttribute('height', h);
+  const bob = neo.water && !neo.anim ? Math.sin(performance.now() / 420) * h * 0.012 : 0;
+  view.setAttribute('x', neo.x - w / 2); view.setAttribute('y', neo.y + neo.sub * h - h + bob);
+  if (neo.sub > 0) { clipRect.setAttribute('y', neo.y - 4000); clipRect.setAttribute('height', 4000 + bob * 0.3); neoG.setAttribute('clip-path', 'url(#waterline)'); }
+  else neoG.removeAttribute('clip-path');
+  under.style.display = neo.sub > 0 ? '' : 'none';
+  if (neo.sub > 0) {                                   // what's under the water: blurred, tinted, gone by mid-thigh
+    fade.setAttribute('y1', neo.y + bob * 0.3); fade.setAttribute('y2', neo.y + h * 0.4);
+    deepRect.setAttribute('y', neo.y + bob * 0.3); deepRect.setAttribute('height', h * 0.45);
+    under.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
+  }
+  shadow.style.opacity = neo.sub > 0 || neo.anim?.kind === 'hop' ? 0 : '';
+  ripples.setAttribute('transform', `translate(${neo.x} ${neo.y}) scale(${h / 500})`);
+  ripples.classList.toggle('on', neo.sub > 0.3); view.setAttribute('width', w); view.setAttribute('height', h);
   view.setAttribute('viewBox', `${neo.frame * FW} 0 ${FW} ${FH}`);
   neoG.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
   shadow.setAttribute('cx', neo.x); shadow.setAttribute('cy', neo.y - h * 0.008); shadow.setAttribute('rx', h * 0.17); shadow.setAttribute('ry', h * 0.03);
   bubble.setAttribute('transform', `translate(${neo.x - 600} ${neo.y - h * 0.92 - 1150})`);
 }
 function face(dir, flip = false) {
-  if (dir !== neo.dir) { sheet.setAttribute('href', SHEETS[dir]); sheet.setAttribute('width', dir === 'idle' ? FW : FW * 8); neo.dir = dir; neo.frame = 0; }
+  if (dir !== neo.dir) { sheet.setAttribute('href', SHEETS[dir]); sheet.setAttribute('width', FW * (FRAMES[dir] || 8)); neo.dir = dir; neo.frame = 0; }
   neo.flip = flip;
 }
 function step(dx, dy, dist, h, dt) {                   // one frame of walking toward (dx, dy); returns how far he went
-  const d = Math.min(dist, h * 0.62 * dt);             // about 1.1 m/s, slower on screen when far
+  const d = Math.min(dist, h * (neo.water ? 0.3 : 0.62) * dt);   // about 1.1 m/s walking, half that swimming
+  if (neo.water) { tread(); return d; }
   if (Math.abs(dx) > Math.abs(dy) * 1.4) face('side', dx < 0); else face(dy < 0 ? 'back' : 'front');
   neo.walked += d;
   const stride = h * 0.11;                             // a frame per ~0.2 m: 8 frames is one full two-step cycle
@@ -191,15 +220,21 @@ function walkTo(x, y, then) {
   [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null;
   if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); const f = neo.arrive; neo.arrive = null; f?.(); }
 }
+const tread = () => { face('swim'); neo.frame = Math.floor(performance.now() / 170) % FRAMES.swim; };   // sculling, in time
 let last = performance.now();
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  if (neo.air) air(dt);
+  if (neo.anim) animate(dt);
+  else if (neo.air) air(dt);
   else {
     const dx = neo.tx - neo.x, dy = neo.ty - neo.y, dist = Math.hypot(dx, dy);
-    if (dist > 3) { const d = step(dx, dy, dist, heightAt(), dt); neo.x += dx / dist * d; neo.y += dy / dist * d; draw(); }
+    if (dist > 3) {
+      const d = step(dx, dy, dist, heightAt(), dt); neo.x += dx / dist * d; neo.y += dy / dist * d; draw();
+      if (nearEdge()) jumpIn();
+    }
     else {
-      if (neo.dir !== 'idle') { face('idle'); draw(); }
+      if (neo.water) { tread(); draw(); }
+      else if (neo.dir !== 'idle') { face('idle'); draw(); }
       if (neo.arrive) { const f = neo.arrive; neo.arrive = null; f(); }
     }
   }
@@ -209,10 +244,11 @@ draw(); requestAnimationFrame(tick);
 addEventListener('load', () => Object.values(SHEETS).forEach((u) => { new Image().src = u; }));   // walk sheets after the page is up
 
 // ── crossing: he walks out of one print, over its frame, into the next, and that one comes to the front ──
-const parts = [shadow, neoG, bubble];
+const parts = [shadow, under, neoG, bubble];
 function putIn(id) {                                   // Neo's three layers into a scene (SoHo: under the signs)
   const s = sceneSvg(id), before = id === 'soho' ? signsG : null;
   parts.forEach((n) => s.insertBefore(n, before));
+  if (id === 'kaaterskill') s.insertBefore(ripples, neoG);   // the rings sit over what's under the water, under Neo
 }
 const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).getScreenCTM());
 const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
@@ -220,6 +256,7 @@ let crossing = false;
 function cross(to, then) {
   if (to === neo.scene) { if (to !== focused) focus(to); then?.(); return; }
   if (crossing) return;
+  if (neo.water || neo.anim) return climbOut(() => cross(to, then));
   crossing = true; bubble.classList.remove('on'); closeMenu();
   const from = neo.scene, fromC = prints[from].getBoundingClientRect(), toC = prints[to].getBoundingClientRect();
   const leftward = phone.matches ? prints[to].dataset.slot === 'left' : toC.left + toC.width / 2 < fromC.left + fromC.width / 2;
@@ -262,6 +299,75 @@ function focus(id) {                                   // the print he's in come
 }
 Object.entries(prints).forEach(([id, p]) => p.addEventListener('click', () => { if (id !== focused) cross(id); }));
 
+// ── the pool at Kaaterskill Falls: walk to the edge of the rocks and he jumps in ────────────
+// The pool's outline in the photo, the rock he jumps from, and where he lands if you didn't pick a spot.
+const POOL = [[0, 1490], [260, 1480], [420, 1505], [540, 1530], [600, 1580], [650, 1640], [690, 1700], [700, 1760], [650, 1800],
+  [540, 1815], [300, 1810], [120, 1830], [0, 1840]];
+const EDGE = [500, 1858], SPLASH_AT = [420, 1700];
+function POOL_HIT(x, y) {                              // point in polygon
+  let inside = false;
+  for (let i = 0, j = POOL.length - 1; i < POOL.length; j = i++) {
+    const [xi, yi] = POOL[i], [xj, yj] = POOL[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function inPool(x, y) {                                // a spot he can swim to: inside the outline, off its edges
+  x = Math.min(640, Math.max(40, x)); y = Math.min(1785, Math.max(1560, y));
+  for (let i = 0; i < 20 && !POOL_HIT(x, y + 25); i++) { x += (SPLASH_AT[0] - x) * 0.15; y += (SPLASH_AT[1] - y) * 0.15; }
+  return [x, y];
+}
+const nearEdge = () => neo.scene === 'kaaterskill' && !neo.water && !crossing && Math.hypot(neo.x - EDGE[0], neo.y - EDGE[1]) < 40;
+function splash(x, y, h) {                             // a ring and a few drops where he hits the water
+  const g = el('g', { class: 'splash', transform: `translate(${x} ${y}) scale(${h / 500})` });
+  falls.insertBefore(g, neoG.parentNode === falls ? shadow : null);
+  el('ellipse', { rx: 170, ry: 46 }, g);
+  for (let i = 0; i < 9; i++) {
+    const c = el('circle', { r: 7 + (i % 3) * 3, cy: -10 }, g), a = Math.PI * (0.15 + 0.7 * i / 8);
+    c.style.setProperty('--dx', `${Math.cos(a) * -190}px`); c.style.setProperty('--dy', `${-120 - Math.sin(a) * 160}px`);
+  }
+  setTimeout(() => g.remove(), 900);
+}
+// the moves: hop (an arc from one spot to another), sink and rise (in and out of the water where he is)
+function play(kind, opts, then) { neo.anim = { kind, t: 0, then, ...opts }; neo.arrive = null; }
+function animate(dt) {
+  const A = neo.anim; A.t = Math.min(1, A.t + dt / A.dur);
+  const e = A.t;
+  if (A.kind === 'hop') {                              // feet along an arc; he's drawn at the size of wherever his feet are
+    const s = e < 0.5 ? 2 * e * e : 1 - (-2 * e + 2) ** 2 / 2;
+    neo.x = A.a[0] + (A.b[0] - A.a[0]) * e;
+    neo.y = A.a[1] + (A.b[1] - A.a[1]) * s - Math.sin(Math.PI * e) * A.lift;
+    face('side', A.b[0] < A.a[0]); neo.frame = e < 0.5 ? 2 : 6;
+  } else { if (neo.water || A.kind === 'rise') tread(); neo.sub = A.kind === 'sink' ? SUB * (1 - (1 - e) ** 3) : SUB * (1 - e) ** 2; }
+  draw();
+  if (e < 1) return;
+  neo.anim = null; A.then?.();
+}
+function jumpIn() {
+  const to = inPool(...(neo.swimTo || SPLASH_AT)); neo.swimTo = null;
+  if (quiet) { neo.water = true; neo.sub = SUB; [neo.x, neo.y] = to; [neo.tx, neo.ty] = to; tread(); return draw(); }
+  const h = heightAt();
+  play('hop', { a: [neo.x, neo.y], b: to, lift: h * 0.45, dur: 0.75 }, () => {
+    neo.water = true; [neo.tx, neo.ty] = to; tread();
+    splash(neo.x, neo.y, heightAt());
+    play('sink', { dur: 0.3 });
+  });
+}
+function climbOut(then) {
+  if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); climbOut(then); }; return; }
+  if (!neo.water) return then?.();
+  const out = () => {
+    if (quiet) { neo.water = false; neo.sub = 0; [neo.x, neo.y] = [EDGE[0] + 40, EDGE[1] + 30]; [neo.tx, neo.ty] = [neo.x, neo.y]; draw(); return then?.(); }
+    play('rise', { dur: 0.35 }, () => {
+      neo.water = false; neo.sub = 0;
+      play('hop', { a: [neo.x, neo.y], b: [EDGE[0] + 40, EDGE[1] + 30], lift: heightAt() * 0.35, dur: 0.7 }, () => {   // back up onto the rock, a step past the edge
+        [neo.tx, neo.ty] = [neo.x, neo.y]; face('idle'); draw(); then?.();
+      });
+    });
+  };
+  walkTo(...inPool(EDGE[0] - 60, 1790), out);          // swim to the near side first
+}
+
 // where he goes for each card: under its sign, or next to the thing it's about (all in SoHo)
 const STAND = { about: [430, 1730], projects: [300, 1640], resume: [1000, 1640], contact: [470, 1570], hobitual: [600, 1450],
   client: [640, 1500], bin: [1080, 1700] };
@@ -277,7 +383,15 @@ neoG.addEventListener('click', (e) => { e.stopPropagation(); bubble.classList.to
 // click or tap the ground and he walks there
 const toPhoto = (id, e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(sceneSvg(id).getScreenCTM().inverse()); return [p.x, p.y]; };
 Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEventListener('click', (e) => {
-  if (id === focused && id === neo.scene && !crossing) { e.stopPropagation(); walkTo(...toPhoto(id, e)); }
+  if (id !== focused || id !== neo.scene || crossing || neo.anim) return;
+  e.stopPropagation();
+  const [x, y] = toPhoto(id, e);
+  if (id !== 'kaaterskill') return walkTo(x, y);
+  const wet = POOL_HIT(x, y);
+  if (wet && neo.water) walkTo(x, y);                  // swim over
+  else if (wet) { neo.swimTo = [x, y]; walkTo(...EDGE); }   // walk to the rocks; he jumps when he gets there
+  else if (neo.water) climbOut(() => walkTo(x, y));
+  else walkTo(x, y);
 }));
 // desktop: scrolling walks him up and down the street; arrow keys walk him around
 $('desk').addEventListener('wheel', (e) => {
@@ -357,7 +471,7 @@ function loadPhoto(id) {
   if (id === 'soho') document.querySelectorAll('.lit').forEach((im) => im.setAttribute('href', src));
 }
 function hint() {
-  const where = focused === 'soho' ? 'pick a sign on the street' : 'click the photo to walk around';
+  const where = { soho: 'pick a sign on the street', kaaterskill: 'click the water for a swim' }[focused] || 'click the photo to walk around';
   $('hint').textContent = phone.matches ? (focused === 'soho' ? 'Swipe along the street, tap a sign' : 'Tap the star for more places') : `★ for the menu · ${where}`;
 }
 function centre(smooth) {                              // phones: scroll the print so Neo is in view
