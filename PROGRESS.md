@@ -436,6 +436,8 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   the overlay behind itself (`warmUp`) so first clicks don't stutter. Swim, cling and leap load just after.
   The 1200 px photos are used unless the screen is retina or 1450 px+ tall (`photoSrc`), about 920 KB instead of 1.4 MB.
 - The tagline under the name is gone.
+- The car is silver again, with metal shading (`METAL=1` in `street/render_car.py`, now the default): an even
+  cool grey, sky above and street below a dark horizon band, white glints, and darker edges where panels curve away.
 
 ---
 
