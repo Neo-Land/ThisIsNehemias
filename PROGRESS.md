@@ -396,6 +396,17 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   in view. The menu is full width with 44-50 px rows.
 - The SoHo scene's SVG `<title>` showed as a hover tooltip; it's an `aria-label` now.
 
+## 24. Around the pool (Dec 19)
+
+- Neo's click area is a box around his body (`.neo-hit`), not the whole 347 × 560 sprite frame with its empty corners.
+- At Kaaterskill he walks a U of rock around the pool (`GROUND`): the far beach, the ledge, the rocks on the right and
+  the near bank. The perspective is steeper (horizon 1186, k 0.89), so he's about a third of his size on the far beach.
+  Walks that would cross the water follow `TRAIL` around it, cutting corners where the way is clear.
+- Click the water and he walks to the nearest bit of shore and dives in there, then swims to the spot; click land and
+  he swims to the shore nearest it and climbs out. The old jump-off rock still tips him in if he walks past it.
+- The blurred part of him under the water and the ripples are clipped to the pool's outline, so neither shows on the
+  rocks.
+
 ---
 
 ### Gotchas worth keeping
