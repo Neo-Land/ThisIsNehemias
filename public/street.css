@@ -28,7 +28,7 @@ a { color: var(--gold); }
 .print[data-slot="right"] { --x: 81%; --y: calc(50% + 40px); --h: 74%; --r: 4.5deg; z-index: 2; }
 .print:not(.focus) { cursor: pointer; filter: brightness(.78) saturate(.9); }
 .print:not(.focus) .scene * { pointer-events: none; }
-.print:not(.focus):hover { filter: brightness(.95); --r: 0deg; }
+@media (min-width: 701px) { .print:not(.focus):hover { filter: brightness(.95); --r: 0deg; } }   /* desktop: a side print straightens up under the mouse */
 .print svg { display: block; width: 100%; height: 100%; }
 .print figcaption { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #3a3640; font: 400 15px/1 var(--title); letter-spacing: .06em; }
 
@@ -56,6 +56,7 @@ a { color: var(--gold); }
   filter: drop-shadow(0 0 4px #eef4fb) drop-shadow(0 0 18px #cfe0f4aa); }
 .loader.done { opacity: 0; visibility: hidden; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.warming *:not(.loader, .loader *) { transition: none !important; }   /* the warm-up behind the loader: nothing slides */
 @keyframes loader-off { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .loader img { animation: glow 1.6s ease-in-out infinite alternate; } }
 @keyframes glow { from { opacity: .45; } }
@@ -71,7 +72,8 @@ a { color: var(--gold); }
 .brand-btn:focus-visible { outline: 2px solid var(--wgold); outline-offset: 4px; }
 .brand p { margin: .5em 0 0 calc(6px + var(--name) * 1.25 + var(--gap)); max-width: 34ch;   /* lined up with the name, past the star */
   color: #dfe5ee; font-size: 14px; text-shadow: 0 1px 6px #000c; }
-@media (max-width: 1380px) { .brand p.tagline { display: none; } }
+.brand p { transition: opacity .3s; }
+.drawer-open .brand p { opacity: 0; }   /* with a card open the front print slides under them: they step aside */
 .hint { color: var(--marker) !important; font-family: var(--title) !important; font-size: 16px !important; }
 
 /* ── the menu: a sheet of paper from the left, a row per section ── */
@@ -99,8 +101,8 @@ a { color: var(--gold); }
 
 /* ── the drawer: cards open on the right ── */
 .drawer { position: fixed; z-index: 5; top: 0; right: 0; bottom: 0; width: var(--drawer); overflow-y: auto; padding: 22px 22px 40px;
-  transform: translateX(105%); transition: transform .5s cubic-bezier(.3, .8, .3, 1); }
-.drawer-open .drawer { transform: none; }
+  transform: translateX(105%); visibility: hidden; transition: transform .5s cubic-bezier(.3, .8, .3, 1), visibility 0s .5s; }   /* closed: out of the tab order too */
+.drawer-open .drawer { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.3, .8, .3, 1); }
 .close { position: sticky; top: 0; float: right; z-index: 1; width: 40px; height: 40px; margin: 6px 6px 0 0; font: 400 28px/1 var(--type); color: #fff;
   background: none; border: 0; cursor: pointer; }
 .close:focus-visible { outline: 2px solid var(--silver); }
@@ -172,6 +174,10 @@ a { color: var(--gold); }
 .feat:hover .loop, .feat:focus-visible .loop, .feat.on .loop { stroke-dashoffset: 0; }
 .feat:hover .tag, .feat:focus-visible .tag, .feat.on .tag { opacity: 1; }
 .feat:hover .spark, .feat:focus-visible .spark { animation-play-state: paused; opacity: 0; }
+/* the stars where Neo can go: faint, twinkling, out of the way of clicks; the one he's on goes out */
+.spot { pointer-events: none; }   /* always there, on every print, even mid-swap */
+.spot image { opacity: .8; filter: drop-shadow(0 0 10px #c9d8f0cc); }   /* still: a hint, not a distraction */
+.print[data-scene="broadway"] .spot image { opacity: 1; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px #ffffffcc); }   /* Broadway's stars hold still, flat on their walls */
 @keyframes twinkle { 50% { transform: scale(.55) rotate(45deg); opacity: .5; } }
 
 .bubble { opacity: 0; transition: opacity .25s; pointer-events: none; }
@@ -195,14 +201,12 @@ a { color: var(--gold); }
   .print[data-slot="center"] { --x: 50%; --y: calc(50% + 34px); --w: min(84vw, calc((100svh - 150px) * var(--arn))); --r: -0.8deg; }
   .print[data-slot="left"] { --x: -12%; --y: calc(50% + 70px); --w: 58vw; --r: -7deg; }
   .print[data-slot="right"] { --x: 112%; --y: calc(50% + 10px); --w: 58vw; --r: 6deg; }
-  .print:not(.focus):hover { --r: inherit; }
   .print figcaption { bottom: 6px; font-size: 11px; }
   .drawer-open .desk { right: 0; }
   .brand { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); max-width: 92vw; --name: 22px; --gap: 9px; }
   .brand-btn { min-height: 44px; padding: 4px 8px 4px 2px; }
   .brand-btn img { width: 1.4em; height: 1.4em; }
   .brand p { margin-left: calc(2px + var(--name) * 1.4 + var(--gap)); }
-  .brand p.tagline { display: none; }
   .brand .hint { font-size: 14px !important; margin-top: .1em; }
   /* a card is a sheet over the bottom 60% of the screen; the front print shrinks into the space above, so Neo stays
      in view walking to the sign it's about */

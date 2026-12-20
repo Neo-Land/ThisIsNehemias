@@ -418,6 +418,25 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - A tap within 24 px of a sign, road word or scribbled spot opens the nearest one (`snap()`).
 - On phones Neo starts at x 380 in SoHo, left of the road words instead of over them.
 
+## 26. Walls, stars and a desktop audit (Dec 20)
+
+- Broadway is walls only: every click climbs to the nearest perch (`perchAt`, `climb`, `cling`); no standing on the
+  street. The tower at the end and the tall dark building have front-facing walls.
+- Four static blue stars per print (`SPOTS`) hint where to click; Neo can still go anywhere. On Broadway they lie on
+  their wall: flat on front walls, tilted and foreshortened on side walls (clamped so they stay visible).
+- Getting into the pool takes the shortest walk plus swim (`bestShore`, pruned by a straight-line lower bound so it
+  stays under a frame); climbing out does the same toward where you clicked.
+- Desktop crossings start at once: Neo leaps across the desk (`air()`, 0.7 s) to the sliding print, re-aimed every
+  frame. From the water he rises first; his shadow hides mid-leap.
+- SoHo's walkable ground covers the sidewalks and bottom corners (`SOHO_GROUND`).
+- Fixes from the audit: the side print vanished on hover at phone width (hover tilt is desktop-only now); a closing
+  card keeps its words while it slides out and is out of the tab order once closed; the brand hint fades while a card
+  is open; Neo's speech bubble stays inside the photo.
+- Loading: the star waits for the photos, Neo standing and walking, and the fonts, then warms up the menu, a card and
+  the overlay behind itself (`warmUp`) so first clicks don't stutter. Swim, cling and leap load just after.
+  The 1200 px photos are used unless the screen is retina or 1450 px+ tall (`photoSrc`), about 920 KB instead of 1.4 MB.
+- The tagline under the name is gone.
+
 ---
 
 ### Gotchas worth keeping
