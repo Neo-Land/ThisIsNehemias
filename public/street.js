@@ -144,7 +144,7 @@ function night() { svg.classList.toggle('night'); }
 const SCENES = {
   soho: { w: 1333, horizon: 1250, k: 1.25, start: [530, 1930], src: 'img/soho.webp', small: 'img/soho-800.webp', name: 'SoHo, NYC' },
   broadway: { w: 1333, horizon: 1480, k: 1.5, start: [680, 1990], box: [170, 1170, 1930, 1995], src: 'img/broadway.webp', small: 'img/broadway-800.webp', name: 'Broadway, NYC' },
-  kaaterskill: { w: 1125, horizon: 1120, k: 0.82, start: [780, 1965], box: [430, 1060, 1860, 1995], src: 'img/kaaterskill.webp', small: 'img/kaaterskill-800.webp', name: 'Kaaterskill Falls, NY' },
+  kaaterskill: { w: 1125, horizon: 1186, k: 0.89, start: [780, 1965], src: 'img/kaaterskill.webp', small: 'img/kaaterskill-800.webp', name: 'Kaaterskill Falls, NY' },
 };
 const prints = {}; document.querySelectorAll('.print').forEach((p) => { prints[p.dataset.scene] = p; });
 const sceneSvg = (id) => prints[id].querySelector('svg.scene');
@@ -159,16 +159,63 @@ const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: '
 const FRAMES = { idle: 1, swim: 6, cling: 2, leap: 1 };                  // frames per sheet; the walk sheets have 8
 const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
 const yNear = () => 1975;
+// Kaaterskill: the ground he can walk on, a U of rock around the pool — the far beach, the ledge, the rocks on the right,
+// the near bank — and a path along it, so he walks around the water instead of across it
+const GROUND = [[0, 1300], [200, 1270], [330, 1300], [520, 1350], [700, 1375], [780, 1410], [880, 1480], [960, 1560], [1000, 1650],
+  [1000, 1760], [1110, 1830], [1110, 1995], [0, 1995], [0, 1865], [120, 1852], [300, 1834], [540, 1827], [668, 1812], [714, 1762],
+  [700, 1690], [660, 1625], [607, 1565], [546, 1515], [420, 1488], [260, 1473], [0, 1483]];
+const TRAIL = [[150, 1400], [450, 1430], [690, 1430], [770, 1530], [800, 1680], [800, 1800], [640, 1910], [300, 1915]];
+function inside(poly, x, y) {                          // point in polygon
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+function onGround(x, y) {                              // the spot itself, or the nearest one on the ground
+  if (inside(GROUND, x, y)) return [x, y];
+  let best = null, bd = Infinity;
+  for (let i = 0, j = GROUND.length - 1; i < GROUND.length; j = i++) {
+    const [ax, ay] = GROUND[j], [bx, by] = GROUND[i], dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+    if (d < bd) { bd = d; best = [px, py]; }
+  }
+  for (let i = 0; i < 12 && !inside(GROUND, ...best); i++) best = [best[0] + (640 - best[0]) * 0.01, best[1] + (1700 - best[1]) * 0.01];
+  return best;
+}
+function clear(a, b) {                                // a straight walk that stays on the ground, off the water's edge away from its ends
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), m = 12;
+  for (let i = 1; i < 24; i++) {
+    const t = i / 24, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, end = Math.min(t, 1 - t) * len > 40;
+    if (!inside(GROUND, x, y) || (end && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dy]) => !inside(GROUND, x + dx, y + dy)))) return false;
+  }
+  return true;
+}
+function route(a, b) {                                 // straight there if he can, else along the trail, cutting corners where it's clear
+  if (clear(a, b)) return [b];
+  const near = (p) => TRAIL.reduce((bi, q, i) => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(TRAIL[bi][0] - p[0], TRAIL[bi][1] - p[1]) ? i : bi), 0);
+  const i = near(a), j = near(b), step = j >= i ? 1 : -1, pts = [];
+  for (let k = i; k !== j + step; k += step) pts.push(TRAIL[k]);
+  pts.push(b);
+  const out = []; let at = a;
+  for (let k = 0; k < pts.length;) {                   // the farthest point still in a straight line from where he is
+    let f = k; while (f + 1 < pts.length && clear(at, pts[f + 1])) f++;
+    out.push(pts[f]); at = pts[f]; k = f + 1;
+  }
+  return out;
+}
 function clampTo(id, x, y) {
   const sc = SCENES[id];
-  if (id === 'kaaterskill' && neo.water) return inPool(x, y);
+  if (id === 'kaaterskill') return neo.water ? inPool(x, y) : onGround(x, y);
   if (sc.box) { const [x0, x1, y0, y1] = sc.box; return [Math.min(x1, Math.max(x0, x)), Math.min(y1, Math.max(y0, y))]; }
   y = Math.min(yNear(), Math.max(1430, y));            // SoHo: the cobbles narrow toward the vanishing point
   const t = (y - HORIZON) / 680, half = sc.k * (y - HORIZON) * 0.12;
   return [Math.min(560 + 690 * t - half, Math.max(560 - 440 * t + half, x)), y];
 }
 const neo = { scene: 'soho', x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null,
-  water: false, sub: 0, anim: null, swimTo: null, wall: null, hFix: 0 };
+  water: false, sub: 0, anim: null, swimTo: null, wall: null, hFix: 0, route: [] };
 // in the pool y is the waterline and sub how much of him is under it; wall is the perch he clings to on Broadway, hFix his height there
 const SUB = 0.58;                                      // in the pool, the water comes up to his chest
 const heightAt = () => neo.air ? neo.air.h : neo.hFix ? neo.hFix : SCENES[neo.scene].k * (neo.y - SCENES[neo.scene].horizon);
@@ -181,8 +228,12 @@ el('feColorMatrix', { values: '.5 .1 .1 0 .06  .1 .6 .15 0 .1  .1 .15 .6 0 .14  
 const fade = el('linearGradient', { id: 'deep', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 }, fdefs);
 el('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': .9 }, fade); el('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, fade);
 const deepRect = el('rect', { x: -5000, width: 12000, fill: 'url(#deep)' }, el('mask', { id: 'below', maskUnits: 'userSpaceOnUse', x: -5000, y: -5000, width: 12000, height: 12000 }, fdefs));
-const under = el('use', { href: '#neoView', filter: 'url(#murk)', mask: 'url(#below)', class: 'under', 'aria-hidden': 'true' });
-const ripples = el('g', { class: 'ripples', 'aria-hidden': 'true' }, falls);
+const neoHit = el('rect', { class: 'neo-hit' }, neoG);   // clicks land on his body, not the empty corners of the frame
+// the bit of him under the water, and the rings around him, only show over the water, not on the rocks round it
+const poolShape = el('polygon', {}, el('clipPath', { id: 'inPool', clipPathUnits: 'userSpaceOnUse' }, fdefs));
+const underG = el('g', { 'clip-path': 'url(#inPool)', 'aria-hidden': 'true' });
+const under = el('use', { href: '#neoView', filter: 'url(#murk)', mask: 'url(#below)', class: 'under' }, underG);
+const ripplesG = el('g', { 'clip-path': 'url(#inPool)', 'aria-hidden': 'true' }, falls), ripples = el('g', { class: 'ripples' }, ripplesG);
 for (let i = 0; i < 3; i++) el('ellipse', { rx: 150, ry: 40 }, ripples);
 function draw() {
   const h = heightAt(), w = h * FW / FH;
@@ -200,6 +251,8 @@ function draw() {
   ripples.setAttribute('transform', `translate(${neo.x} ${neo.y}) scale(${h / 500})`);
   ripples.classList.toggle('on', neo.sub > 0.3); view.setAttribute('width', w); view.setAttribute('height', h);
   view.setAttribute('viewBox', `${neo.frame * FW} 0 ${FW} ${FH}`);
+  neoHit.setAttribute('x', neo.x - h * 0.13); neoHit.setAttribute('width', h * 0.26);
+  neoHit.setAttribute('y', neo.y + neo.sub * h - h * 0.9 + bob); neoHit.setAttribute('height', h * 0.88);
   neoG.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
   shadow.setAttribute('cx', neo.x); shadow.setAttribute('cy', neo.y - h * 0.008); shadow.setAttribute('rx', h * 0.17); shadow.setAttribute('ry', h * 0.03);
   bubble.setAttribute('transform', `translate(${neo.x - 600} ${neo.y - h * 0.92 - 1150})`);
@@ -220,7 +273,8 @@ function step(dx, dy, dist, h, dt) {                   // one frame of walking t
 // he walks to a spot in the scene he's in; `then` runs when he gets there
 function walkTo(x, y, then) {
   if (neo.wall && !neo.anim) return dropTo(x, y, then);   // up a building: he drops down first
-  [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null;
+  [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null; neo.route = [];
+  if (neo.scene === 'kaaterskill' && !neo.water && !neo.anim && !quiet) { neo.route = route([neo.x, neo.y], [neo.tx, neo.ty]); [neo.tx, neo.ty] = neo.route.shift(); }
   if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); const f = neo.arrive; neo.arrive = null; f?.(); }
 }
 const tread = () => { face('swim'); neo.frame = Math.floor(performance.now() / 170) % FRAMES.swim; };   // sculling, in time
@@ -238,8 +292,9 @@ function tick(now) {
     else {
       if (neo.water) { tread(); draw(); }
       else if (neo.wall) { face('cling', neo.wall[3]); neo.frame = Math.floor(performance.now() / 900) % 2; draw(); }   // hands taking turns
+      else if (neo.route?.length) { [neo.tx, neo.ty] = neo.route.shift(); }   // on to the next bend in the path
       else if (neo.dir !== 'idle') { face('idle'); draw(); }
-      if (neo.arrive) { const f = neo.arrive; neo.arrive = null; f(); }
+      if (neo.arrive && !(neo.route?.length) && Math.hypot(neo.tx - neo.x, neo.ty - neo.y) <= 3) { const f = neo.arrive; neo.arrive = null; f(); }
     }
   }
   requestAnimationFrame(tick);
@@ -248,11 +303,11 @@ draw(); requestAnimationFrame(tick);
 addEventListener('load', () => Object.values(SHEETS).forEach((u) => { new Image().src = u; }));   // walk sheets after the page is up
 
 // ── crossing: he walks out of one print, over its frame, into the next, and that one comes to the front ──
-const parts = [shadow, under, neoG, bubble];
+const parts = [shadow, underG, neoG, bubble];
 function putIn(id) {                                   // Neo's three layers into a scene (SoHo: under the signs)
   const s = sceneSvg(id), before = id === 'soho' ? signsG : null;
   parts.forEach((n) => s.insertBefore(n, before));
-  if (id === 'kaaterskill') s.insertBefore(ripples, neoG);   // the rings sit over what's under the water, under Neo
+  if (id === 'kaaterskill') s.insertBefore(ripplesG, neoG);   // the rings sit over what's under the water, under Neo
 }
 const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).getScreenCTM());
 const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
@@ -309,18 +364,26 @@ Object.entries(prints).forEach(([id, p]) => p.addEventListener('click', () => { 
 const POOL = [[0, 1490], [260, 1480], [420, 1505], [540, 1530], [600, 1580], [650, 1640], [690, 1700], [700, 1760], [650, 1800],
   [540, 1815], [300, 1810], [120, 1830], [0, 1840]];
 const EDGE = [500, 1858], SPLASH_AT = [420, 1700];
-function POOL_HIT(x, y) {                              // point in polygon
-  let inside = false;
-  for (let i = 0, j = POOL.length - 1; i < POOL.length; j = i++) {
-    const [xi, yi] = POOL[i], [xj, yj] = POOL[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+function POOL_HIT(x, y) { return inside(POOL, x, y); }
+poolShape.setAttribute('points', POOL.join(' '));
 function inPool(x, y) {                                // a spot he can swim to: inside the outline, off its edges
-  x = Math.min(640, Math.max(40, x)); y = Math.min(1785, Math.max(1560, y));
+  x = Math.min(680, Math.max(20, x)); y = Math.min(1790, Math.max(1495, y));
   for (let i = 0; i < 20 && !POOL_HIT(x, y + 25); i++) { x += (SPLASH_AT[0] - x) * 0.15; y += (SPLASH_AT[1] - y) * 0.15; }
   return [x, y];
+}
+// The shore: the side of the ground that meets the water. shore(x, y) is the bit of it nearest a spot, as where he
+// stands on the rock and where he lands in the water from there.
+const SHORE = GROUND.slice(13);
+function shore(x, y) {
+  let best = null, bd = Infinity;
+  for (let i = 1; i < SHORE.length; i++) {
+    const [ax, ay] = SHORE[i - 1], [bx, by] = SHORE[i], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (len * len)));
+    const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+    if (d < bd) { bd = d; let n = [dy / len, -dx / len]; if (!inside(GROUND, px + n[0] * 10, py + n[1] * 10)) n = [-n[0], -n[1]]; best = { p: [px, py], n }; }
+  }
+  const { p: [px, py], n: [nx, ny] } = best;
+  return { land: onGround(px + nx * 20, py + ny * 20), water: inPool(px - nx * 60, py - ny * 60) };
 }
 const nearEdge = () => neo.scene === 'kaaterskill' && !neo.water && !crossing && Math.hypot(neo.x - EDGE[0], neo.y - EDGE[1]) < 40;
 function splash(x, y, h) {                             // a ring and a few drops where he hits the water
@@ -349,30 +412,31 @@ function animate(dt) {
   if (e < 1) return;
   neo.anim = null; A.then?.();
 }
-function jumpIn() {
-  const to = inPool(...(neo.swimTo || SPLASH_AT)); neo.swimTo = null;
+function jumpIn(land) {                               // land: where he hits the water; then he swims on to swimTo
+  const to = inPool(...(neo.swimTo || SPLASH_AT)), at = land || to; neo.swimTo = null; neo.route = [];
   if (quiet) { neo.water = true; neo.sub = SUB; [neo.x, neo.y] = to; [neo.tx, neo.ty] = to; tread(); return draw(); }
   const h = heightAt();
-  play('hop', { a: [neo.x, neo.y], b: to, lift: h * 0.45, dur: 0.75 }, () => {
+  play('hop', { a: [neo.x, neo.y], b: at, lift: h * 0.45, dur: 0.75 }, () => {
     neo.water = true; [neo.tx, neo.ty] = to; tread();
     splash(neo.x, neo.y, heightAt());
     play('sink', { dur: 0.3 });
   });
 }
-function climbOut(then) {
-  if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); climbOut(then); }; return; }
+function climbOut(then, toward) {                     // toward: where he's headed, so he gets out on the nearest bit of shore
+  if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); climbOut(then, toward); }; return; }
   if (neo.wall) return dropTo(null, null, then);
   if (!neo.water) return then?.();
+  const s = shore(...(toward || [neo.x, neo.y]));
   const out = () => {
-    if (quiet) { neo.water = false; neo.sub = 0; [neo.x, neo.y] = [EDGE[0] + 40, EDGE[1] + 30]; [neo.tx, neo.ty] = [neo.x, neo.y]; draw(); return then?.(); }
+    if (quiet) { neo.water = false; neo.sub = 0; [neo.x, neo.y] = s.land; [neo.tx, neo.ty] = [neo.x, neo.y]; draw(); return then?.(); }
     play('rise', { dur: 0.35 }, () => {
       neo.water = false; neo.sub = 0;
-      play('hop', { a: [neo.x, neo.y], b: [EDGE[0] + 40, EDGE[1] + 30], lift: heightAt() * 0.35, dur: 0.7 }, () => {   // back up onto the rock, a step past the edge
+      play('hop', { a: [neo.x, neo.y], b: s.land, lift: heightAt() * 0.35, dur: 0.7 }, () => {   // back up onto the rock, a step past the edge
         [neo.tx, neo.ty] = [neo.x, neo.y]; face('idle'); draw(); then?.();
       });
     });
   };
-  walkTo(...inPool(EDGE[0] - 60, 1790), out);          // swim to the near side first
+  walkTo(...s.water, out);                             // swim to that bit of shore first
 }
 
 // ── Broadway: no ladders, no lines: he leaps onto the buildings, clings to them facing out, and pounces between them ──
@@ -433,8 +497,8 @@ Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEven
   if (id !== 'kaaterskill') return walkTo(x, y);
   const wet = POOL_HIT(x, y);
   if (wet && neo.water) walkTo(x, y);                  // swim over
-  else if (wet) { neo.swimTo = [x, y]; walkTo(...EDGE); }   // walk to the rocks; he jumps when he gets there
-  else if (neo.water) climbOut(() => walkTo(x, y));
+  else if (wet) { const s = shore(x, y); neo.swimTo = [x, y]; walkTo(...s.land, () => jumpIn(s.water)); }   // to the nearest bit of shore, then in
+  else if (neo.water) climbOut(() => walkTo(x, y), [x, y]);
   else walkTo(x, y);
 }));
 // desktop: scrolling walks him up and down the street; arrow keys walk him around

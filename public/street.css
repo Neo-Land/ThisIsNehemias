@@ -125,7 +125,8 @@ a { color: var(--gold); }
 .night .photo { filter: brightness(.42) saturate(.75) hue-rotate(-12deg); }
 .night .lamp-glow { opacity: 1; }
 .night .neo, .night .shadow { filter: brightness(.72) saturate(.85); }
-.neo { cursor: pointer; }
+.neo { pointer-events: none; }
+.neo-hit { fill: transparent; pointer-events: all; cursor: pointer; }
 .photo { cursor: pointer; }
 .shadow { pointer-events: none; }
 
