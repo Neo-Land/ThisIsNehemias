@@ -407,6 +407,17 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - The blurred part of him under the water and the ripples are clipped to the pool's outline, so neither shows on the
   rocks.
 
+## 25. Phones, second pass (Dec 19)
+
+- A second audit at 375 × 812: swiping waited 1.7-2.5 s for Neo to walk out before anything moved, and the prints
+  swapped places, so swiping one way bounced between two of them. The signs and road words were 9-27 px tall.
+- Swiping: the front print follows your finger and springs back on a short drag. Past ~60 px the next print comes
+  round at once (`hop()`), in a fixed carousel order (`RING`: Broadway, SoHo, Kaaterskill), and Neo steps in from the
+  side, out of the water or off a wall first. Tapping a peeking print or a menu place does the same. Off while a
+  card is open.
+- A tap within 24 px of a sign, road word or scribbled spot opens the nearest one (`snap()`).
+- On phones Neo starts at x 380 in SoHo, left of the road words instead of over them.
+
 ---
 
 ### Gotchas worth keeping

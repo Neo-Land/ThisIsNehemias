@@ -214,7 +214,8 @@ function clampTo(id, x, y) {
   const t = (y - HORIZON) / 680, half = sc.k * (y - HORIZON) * 0.12;
   return [Math.min(560 + 690 * t - half, Math.max(560 - 440 * t + half, x)), y];
 }
-const neo = { scene: 'soho', x: 530, y: 1930, tx: 530, ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null,
+if (phone.matches) SCENES.soho.start = [380, 1930];    // phones: he starts left of the words on the road, not over them
+const neo = { scene: 'soho', x: SCENES.soho.start[0], y: 1930, tx: SCENES.soho.start[0], ty: 1930, dir: 'idle', flip: false, frame: 0, walked: 0, air: null, arrive: null,
   water: false, sub: 0, anim: null, swimTo: null, wall: null, hFix: 0, route: [] };
 // in the pool y is the waterline and sub how much of him is under it; wall is the perch he clings to on Broadway, hFix his height there
 const SUB = 0.58;                                      // in the pool, the water comes up to his chest
@@ -349,15 +350,19 @@ function air(dt) {                                     // walking across the des
   focus(A.to);
   setTimeout(() => walkTo(...SCENES[A.to].start, () => { crossing = false; A.then?.(); }), 350);
 }
+const RING = ['broadway', 'soho', 'kaaterskill'];       // left to right, as the prints start out
 function focus(id) {                                   // the print he's in comes to the middle; the one there takes its place
   if (id === focused) return;
   const a = prints[id], b = prints[focused], slot = a.dataset.slot;
-  a.dataset.slot = 'center'; b.dataset.slot = slot;
+  if (phone.matches) {                                 // phones: a carousel, always in the same order round
+    const i = RING.indexOf(id);
+    prints[RING[(i + 1) % 3]].dataset.slot = 'right'; prints[RING[(i + 2) % 3]].dataset.slot = 'left'; a.dataset.slot = 'center';
+  } else { a.dataset.slot = 'center'; b.dataset.slot = slot; }
   a.classList.add('focus'); b.classList.remove('focus');
   b.removeAttribute('id'); a.id = 'print';
   focused = id; loadPhoto(id); hint(); menuMarks();
 }
-Object.entries(prints).forEach(([id, p]) => p.addEventListener('click', () => { if (id !== focused) cross(id); }));
+Object.entries(prints).forEach(([id, p]) => p.addEventListener('click', () => { if (id !== focused) (phone.matches ? hop : cross)(id); }));
 
 // ── the pool at Kaaterskill Falls: walk to the edge of the rocks and he jumps in ────────────
 // The pool's outline in the photo, the rock he jumps from, and where he lands if you didn't pick a spot.
@@ -489,7 +494,23 @@ neoG.addEventListener('click', (e) => { e.stopPropagation(); bubble.classList.to
 
 // click or tap the ground and he walks there
 const toPhoto = (id, e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(sceneSvg(id).getScreenCTM().inverse()); return [p.x, p.y]; };
+// phones: a tap that just misses a sign, a word on the road or a scribbled spot still counts, for the nearest one
+// within a fingertip; where two sit close, whichever is nearer gets it
+function snap(id, e) {
+  let best = null, bd = 24;
+  sceneSvg(id).querySelectorAll('.sign, .road, .feat').forEach((n) => {
+    const r = (n.querySelector('.hit') || n).getBoundingClientRect();
+    const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    if (d < bd) { bd = d; best = n; }
+  });
+  if (!best) return false;
+  if (best.getAttribute('target') === '_blank') open_(best.getAttribute('href'));
+  else best.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  return true;
+}
+const open_ = (url) => window.open(url, '_blank', 'noopener');
 Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEventListener('click', (e) => {
+  if (id === focused && phone.matches && snap(id, e)) return e.stopPropagation();
   if (id !== focused || id !== neo.scene || crossing || neo.anim) return;
   e.stopPropagation();
   const [x, y] = toPhoto(id, e);
@@ -565,7 +586,7 @@ menu.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) { if (e.target.closest('a')) closeMenu(); return; }
   const [kind, arg] = b.dataset.act.split(':');
   closeMenu();
-  if (kind === 'card') open(arg); else cross(arg);
+  if (kind === 'card') open(arg); else (phone.matches ? hop : cross)(arg);
 });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -608,15 +629,40 @@ Object.values(prints).forEach((p) => p.addEventListener('scroll', () => {
   const scale = sceneSvg(focused).getBoundingClientRect().width / SCENES[focused].w;
   walkTo((p.scrollLeft + innerWidth / 2) / scale, neo.ty);
 }, { passive: true }));
-// phones: swipe the front print sideways to go to the one peeking in from that side
+// phones: drag the front print sideways and it follows your finger; let go past a third of a thumb's sweep and the
+// next print in that direction comes round, Neo with it; short of that it springs back
 let touch = null;
-$('desk').addEventListener('touchstart', (e) => { touch = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-$('desk').addEventListener('touchend', (e) => {
-  if (!touch || !phone.matches || crossing) return;
-  const t = e.changedTouches[0], dx = t.clientX - touch[0], dy = t.clientY - touch[1]; touch = null;
-  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const to = Object.keys(prints).find((id) => prints[id].dataset.slot === (dx < 0 ? 'right' : 'left'));
-  if (to) cross(to);
+const desk = $('desk');
+desk.addEventListener('touchstart', (e) => {
+  touch = e.touches.length === 1 && phone.matches && !document.body.classList.contains('drawer-open') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, side: null } : null;
 }, { passive: true });
+desk.addEventListener('touchmove', (e) => {
+  if (!touch) return;
+  const dx = e.touches[0].clientX - touch.x, dy = e.touches[0].clientY - touch.y;
+  if (touch.side === null && Math.hypot(dx, dy) > 10) touch.side = Math.abs(dx) > Math.abs(dy);   // sideways, or not a swipe
+  if (!touch.side) return;
+  const p = prints[focused]; p.style.transition = 'none'; p.style.translate = `${dx * 0.8}px 0`;
+}, { passive: true });
+function release() { const p = prints[focused]; p.style.transition = ''; p.style.translate = ''; }
+desk.addEventListener('touchend', (e) => {
+  if (!touch) return;
+  const t = e.changedTouches[0], dx = t.clientX - touch.x, side = touch.side; touch = null;
+  if (!side) return release();
+  const to = Math.abs(dx) > Math.min(60, innerWidth * 0.15) && RING[(RING.indexOf(focused) + (dx < 0 ? 1 : 2)) % 3];
+  const p = prints[focused];
+  if (to) { p.style.transition = ''; hop(to); requestAnimationFrame(() => { p.style.translate = ''; }); } else release();
+}, { passive: true });
+desk.addEventListener('touchcancel', () => { touch = null; release(); }, { passive: true });
+// the quick way over, for phones: the prints turn at once and Neo steps in from the side, rather than walking out first
+function hop(to) {
+  if (to === focused && to === neo.scene) return;
+  Object.assign(neo, { anim: null, air: null, water: false, sub: 0, wall: null, hFix: 0, route: [], swimTo: null, arrive: null });
+  crossing = false;
+  bubble.classList.remove('on'); closeMenu();
+  const fromRight = prints[to].dataset.slot === 'right', sc = SCENES[to];
+  neo.scene = to; [neo.x, neo.y] = clampTo(to, fromRight ? -99999 : 99999, sc.start[1]); [neo.tx, neo.ty] = [neo.x, neo.y];
+  putIn(to); focus(to); face('idle'); draw(); centre();
+  walkTo(...sc.start, () => { if (to === 'broadway' && neo.scene === 'broadway' && focused === 'broadway') climb(nearestPerch()); });
+}
 const start = location.hash.slice(1); if (CARDS[start]) open(start);
 requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('ready')));

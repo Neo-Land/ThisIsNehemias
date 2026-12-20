@@ -190,7 +190,8 @@ a { color: var(--gold); }
 @media (max-width: 700px) {
   :root { --drawer: 100vw; }
   .print { height: auto; width: var(--w); padding: 6px 6px 24px;
-    transition: left .75s cubic-bezier(.45, 0, .2, 1), top .6s cubic-bezier(.45, 0, .2, 1), width .6s cubic-bezier(.45, 0, .2, 1), transform .75s, filter .5s, opacity .4s; }
+    transition: left .75s cubic-bezier(.45, 0, .2, 1), top .6s cubic-bezier(.45, 0, .2, 1), width .6s cubic-bezier(.45, 0, .2, 1), transform .75s, filter .5s, opacity .4s, translate .3s ease-out; }
+  .desk { touch-action: pan-y pinch-zoom; }   /* sideways drags are ours: they turn the prints */
   .print[data-slot="center"] { --x: 50%; --y: calc(50% + 34px); --w: min(84vw, calc((100svh - 150px) * var(--arn))); --r: -0.8deg; }
   .print[data-slot="left"] { --x: -12%; --y: calc(50% + 70px); --w: 58vw; --r: -7deg; }
   .print[data-slot="right"] { --x: 112%; --y: calc(50% + 10px); --w: 58vw; --r: 6deg; }
