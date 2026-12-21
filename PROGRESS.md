@@ -445,6 +445,11 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   `flung` class now eases it at the slide's pace). Phone prints keep the front print's width and shrink with
   `scale()` (`--s`, worked out in `scales()`) instead of animating `width`, so a swipe no longer redraws all three
   photos every frame: about half the frame time.
+- Desktop audit (Dec 21): crossings resized all three prints and a card narrowed the desk, redrawing every photo
+  each frame. Desktop prints now keep the front print's height and shrink with `scale()` (`--s-left`/`--s-right`
+  from `scales()`), and a card slides them with `translate` (`--xn`) instead of narrowing `.desk`. Crossings went
+  from 14-28 ms to 7 ms a frame, card open/close from 22-50 ms to 7-8 ms. (`will-change` layers were tried: they
+  helped cards but made crossings stall.)
 
 ---
 

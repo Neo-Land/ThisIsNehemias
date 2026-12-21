@@ -15,19 +15,22 @@ a { color: var(--gold); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ── the desk: three prints, the one in focus big in the middle, the others tucked behind it ── */
-.desk { position: fixed; inset: 0; transition: right .5s cubic-bezier(.3, .8, .3, 1), filter .4s; }
-.drawer-open .desk { right: var(--drawer); }
+.desk { position: fixed; inset: 0; transition: filter .4s; }
 .menu-open .desk { filter: blur(6px) brightness(.7); }
 .print { position: absolute; margin: 0; background: #fff; padding: 10px 10px 34px; box-shadow: 0 20px 50px #0009;
-  left: var(--x); top: var(--y); height: var(--h); aspect-ratio: var(--ar); transform: translate(-50%, -50%) rotate(var(--r));
-  transition: left .75s cubic-bezier(.45, 0, .2, 1), top .75s cubic-bezier(.45, 0, .2, 1), height .75s cubic-bezier(.45, 0, .2, 1), transform .75s, filter .5s; }
+  /* every print is the front print's size, scaled down when it sits to the side (--s, from street.js), and a card
+     opening slides them over with translate: the prints turn and shift as moving pictures, never redrawn at a new size */
+  left: var(--x); top: var(--y); height: calc(100% - 96px); aspect-ratio: var(--ar);
+  transform: translate(-50%, -50%) rotate(var(--r)) scale(var(--s, 1));
+  transition: left .75s cubic-bezier(.45, 0, .2, 1), top .75s cubic-bezier(.45, 0, .2, 1), transform .75s cubic-bezier(.45, 0, .2, 1), filter .5s, translate .5s cubic-bezier(.3, .8, .3, 1); }
 .print[data-scene="soho"], .print[data-scene="broadway"] { --ar: 1353 / 2044; }
 .print[data-scene="kaaterskill"] { --ar: 1145 / 2044; }
-.print[data-slot="center"] { --x: 50%; --y: calc(50% + 34px); --h: calc(100% - 96px); --r: -0.6deg; z-index: 3; }
-.print[data-slot="left"] { --x: 19%; --y: calc(50% + 64px); --h: 72%; --r: -5deg; z-index: 1; }
-.print[data-slot="right"] { --x: 81%; --y: calc(50% + 40px); --h: 74%; --r: 4.5deg; z-index: 2; }
+.print[data-slot="center"] { --x: 50%; --xn: 50; --y: calc(50% + 34px); --s: 1; --r: -0.6deg; z-index: 3; }
+.print[data-slot="left"] { --x: 19%; --xn: 19; --y: calc(50% + 64px); --s: var(--s-left, .78); --r: -5deg; z-index: 1; }   /* 72% of the desk tall */
+.print[data-slot="right"] { --x: 81%; --xn: 81; --y: calc(50% + 40px); --s: var(--s-right, .8); --r: 4.5deg; z-index: 2; }   /* 74% */
 .print:not(.focus) { cursor: pointer; filter: brightness(.78) saturate(.9); }
 .print:not(.focus) .scene * { pointer-events: none; }
+@media (min-width: 701px) { .drawer-open .print { translate: calc(var(--xn) * var(--drawer) / -100) 0; } }   /* as if the desk narrowed for the card */
 @media (min-width: 701px) { .print:not(.focus):hover { filter: brightness(.95); --r: 0deg; } }   /* desktop: a side print straightens up under the mouse */
 .print svg { display: block; width: 100%; height: 100%; }
 .print figcaption { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #3a3640; font: 400 15px/1 var(--title); letter-spacing: .06em; }
@@ -210,7 +213,6 @@ a { color: var(--gold); }
   .print[data-slot="left"] { --x: -12%; --y: calc(50% + 70px); --s: var(--s-side, .69); --r: -7deg; }   /* 58vw wide */
   .print[data-slot="right"] { --x: 112%; --y: calc(50% + 10px); --s: var(--s-side, .69); --r: 6deg; }
   .print figcaption { bottom: 6px; font-size: 11px; }
-  .drawer-open .desk { right: 0; }
   .brand { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); max-width: 92vw; --name: 22px; --gap: 9px; }
   .brand-btn { min-height: 44px; padding: 4px 8px 4px 2px; }
   .brand-btn img { width: 1.4em; height: 1.4em; }

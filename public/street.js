@@ -676,7 +676,9 @@ function fit() {
   Object.entries(SCENES).forEach(([id, sc]) => sceneSvg(id).setAttribute('viewBox', `0 0 ${sc.w} 2000`));   // the whole photo, phones too
   loadPhoto(focused); hint(); centre();
 }
-function scales() {                                    // phones: how far each print shrinks to peek, or to sit above a card's sheet
+function scales() {                                    // how far a print shrinks off to the side (and on phones, above a card's sheet)
+  const H = innerHeight, root = document.documentElement.style;   // desktop: the side prints are 72% and 74% of the desk tall
+  root.setProperty('--s-left', (0.72 * H / (H - 96)).toFixed(4)); root.setProperty('--s-right', (0.74 * H / (H - 96)).toFixed(4));
   Object.values(prints).forEach((p) => {
     if (!phone.matches) { p.style.removeProperty('--s-side'); p.style.removeProperty('--s-sheet'); return; }
     const w = p.offsetWidth, arn = parseFloat(getComputedStyle(p).getPropertyValue('--arn'));
