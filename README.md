@@ -43,8 +43,8 @@ Hosted on **Cloudflare** as a static site with a strict security policy.
 - **Locked down.** Static hosting only (no server, database or forms), everything self-hosted, a strict
   Content-Security-Policy (no inline scripts or styles, no eval), HSTS, DNSSEC, a domain that refuses to send email
   (SPF `-all`, DMARC reject), a firewall rule against secret-file probes, and a `security.txt`.
-- **Accessible.** Mouse, touch and keyboard; every sign and scribble is a real link or button with a name; honours
-  `prefers-reduced-motion`; the résumé is a real PDF.
+- **Accessible.** Mouse, touch and keyboard; every sign and scribble is a real link or button with a name;
+  Neo moves for everyone, with a Reduce motion switch in the menu (remembered per device); the résumé is a real PDF.
 
 ## How it was built
 

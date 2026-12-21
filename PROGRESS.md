@@ -438,6 +438,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - The tagline under the name is gone.
 - The car is silver again, with metal shading (`METAL=1` in `street/render_car.py`, now the default): an even
   cool grey, sky above and street below a dark horizon band, white glints, and darker edges where panels curve away.
+- Neo moves for everyone: the system reduced-motion setting is no longer read (with it on, he only blinked from spot
+  to spot). A "Reduce motion" switch at the bottom of the menu turns the calm mode on instead (`quiet`, the `.calm`
+  class on `<html>`), remembered in `localStorage`.
 
 ---
 

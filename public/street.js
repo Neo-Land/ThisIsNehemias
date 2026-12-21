@@ -4,7 +4,11 @@
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 const svg = $('scene'), signsG = $('signs'), featG = $('features'), detail = $('detail'), panel = $('panel'), closeBtn = $('close');   // svg: the SoHo print
-const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Neo moves for everyone by default (he is the site); the menu's "Reduce motion" switch turns on the calm mode, where
+// he steps straight to each spot and nothing slides. It's remembered on the device, and the system setting is not read
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+let quiet = store.get('calm') === '1';
+document.documentElement.classList.toggle('calm', quiet);
 const phone = matchMedia('(max-width: 700px)');
 
 // ── content ──────────────────────────────────────────────────────────────────────────────
@@ -612,7 +616,12 @@ $('menuList').innerHTML = [
   `<li><details><summary>Places</summary><ul>${Object.entries(SCENES).map(([id, sc]) => row(sc.name, `go:${id}`)).join('')}</ul></details></li>`,
   row('Old versions', 'card:bin'),
   `<li><details><summary>Links</summary><ul>${link('GitHub', 'https://github.com/Neo-Land')}${link('LinkedIn', 'https://www.linkedin.com/in/nehemiaslandaverde/')}${link('Email', `mailto:${EMAIL}`)}${link('Résumé (PDF)', 'Nehemias-Landaverde-Resume.pdf')}</ul></details></li>`,
+  `<li><button type="button" class="row switch" id="calmBtn" role="switch" aria-checked="${quiet}">Reduce motion<span class="knob" aria-hidden="true"></span></button></li>`,
 ].join('');
+$('calmBtn').addEventListener('click', (e) => {         // stays open, so you see the switch flip
+  quiet = !quiet; store.set('calm', quiet ? '1' : '0');
+  e.currentTarget.setAttribute('aria-checked', String(quiet)); document.documentElement.classList.toggle('calm', quiet);
+});
 function menuMarks() { menu.querySelectorAll('[data-act^="go:"]').forEach((b) => b.classList.toggle('here', b.dataset.act === `go:${focused}`)); }
 menuMarks();
 function openMenu() {
@@ -690,6 +699,7 @@ Promise.race([
   Promise.all([...seen.map((id) => arrive(photoSrc(id))), ...['idle', 'front', 'back', 'side'].map((k) => arrive(SHEETS[k])), document.fonts.ready]),
   new Promise((r) => setTimeout(r, 8000)),
 ]).then(() => warmUp().catch(() => {})).then(() => {
+  if (quiet) return $('loader').remove();            // calm: no fade to wait for
   ['swim', 'cling', 'leap'].forEach((k) => arrive(SHEETS[k]));   // the rest right after: no one can dive or leap that fast
   const l = $('loader'); l.classList.add('done'); l.addEventListener('transitionend', () => l.remove(), { once: true }); });
 Object.values(prints).forEach((p) => p.addEventListener('scroll', () => {

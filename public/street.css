@@ -47,7 +47,7 @@ a { color: var(--gold); }
 @keyframes ring { from { transform: scale(.3); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
 @keyframes drop { 0% { transform: none; opacity: 1; } 55% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
   100% { transform: translate(calc(var(--dx) * 1.3), 40px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ripples.on ellipse { animation: none; opacity: .5; } .splash { display: none; } }
+.calm .ripples.on ellipse { animation: none; opacity: .5; } .calm .splash { display: none; }
 /* loading: the star spins over the empty desk until the photos and Neo are in (street.js); if the script never runs,
    it fades on its own after 10 s */
 .loader { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg, #15161a);
@@ -58,7 +58,7 @@ a { color: var(--gold); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .warming *:not(.loader, .loader *) { transition: none !important; }   /* the warm-up behind the loader: nothing slides */
 @keyframes loader-off { to { opacity: 0; visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .loader img { animation: glow 1.6s ease-in-out infinite alternate; } }
+.calm .loader img { animation: glow 1.6s ease-in-out infinite alternate; }
 @keyframes glow { from { opacity: .45; } }
 /* glass: every panel on the site is a frosted tab with a faint navy-silver tint */
 .glass { background: linear-gradient(160deg, var(--glass-hi), transparent 45%), var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
@@ -97,6 +97,10 @@ a { color: var(--gold); }
 .menu a:hover, .menu .row:hover, .menu summary:hover { background: rgba(255, 255, 255, .09); color: #fff; }
 .menu a:focus-visible, .menu .row:focus-visible, .menu summary:focus-visible, .menu-x:focus-visible { outline: 2px solid var(--silver); outline-offset: -2px; }
 .menu .here::before { content: "● "; color: var(--wgold); }
+.menu .switch .knob { flex: none; width: 34px; height: 18px; border-radius: 99px; border: 1.5px solid var(--silver); position: relative; transition: background .2s; }
+.menu .switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--silver); transition: transform .2s; }
+.menu .switch[aria-checked="true"] .knob { background: rgba(201, 216, 240, .3); }
+.menu .switch[aria-checked="true"] .knob::after { transform: translateX(16px); background: #fff; }
 .scrim { position: fixed; inset: 0; z-index: 8; }
 
 /* ── the drawer: cards open on the right ── */
@@ -229,7 +233,6 @@ a { color: var(--gold); }
   .menu details a, .menu details .row { min-height: 44px; padding: 10px 22px 10px 38px; font-size: 15px; }
   .menu-x { width: 44px; height: 44px; top: 10px; right: 10px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+/* Reduce motion (the switch in the menu) */
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 .fallback { padding: 20px; text-align: center; }
