@@ -681,7 +681,9 @@ menu.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) { if (e.target.closest('a')) closeMenu(); return; }
   const [kind, arg] = b.dataset.act.split(':');
   closeMenu();
-  if (kind === 'card') open(arg); else (phone.matches ? hop : cross)(arg);
+  if (kind === 'card') return open(arg);
+  if (current) shut();                                 // off to a place, the one he's in too: the card makes way
+  (phone.matches ? hop : cross)(arg);
 });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

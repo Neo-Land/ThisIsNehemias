@@ -468,6 +468,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - That hitch, fixed: Neo walking and the sign tilting while the print slid over made the browser redraw the whole print
   every frame. Neo now sets off once the slide is done (`setOff`) and the sign tilts at once. Switching to another photo
   also closes the open card. Tried and dropped: prints that stay still while cards slide over them.
+- Mobile audit: on an upright tablet the prints are capped at 76vw tall, so all three show and the hint is clear; picking
+  the place you're already in from the menu closes an open card; on phones the side prints hidden behind a card can't be
+  tapped.
 
 ---
 

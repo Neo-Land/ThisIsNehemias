@@ -19,8 +19,9 @@ a { color: var(--gold); }
 .menu-open .desk { filter: blur(6px) brightness(.7); }
 .print { position: absolute; margin: 0; background: #fff; padding: 10px 10px 34px; box-shadow: 0 20px 50px #0009;
   /* every print is the front print's size, scaled down when it sits to the side (--s, from street.js), and a card
-     opening slides them over with translate: the prints turn and shift as moving pictures, never redrawn at a new size */
-  left: var(--x); top: var(--y); height: calc(100% - 96px); aspect-ratio: var(--ar);
+     opening slides them over with translate: the prints turn and shift as moving pictures, never redrawn at a new size.
+     76vw: an upright tablet's print stays narrow enough to leave the side ones and the hint in view */
+  left: var(--x); top: var(--y); height: min(calc(100% - 96px), 76vw); aspect-ratio: var(--ar);
   transform: translate(-50%, -50%) rotate(var(--r)) scale(var(--s, 1));
   transition: left .75s cubic-bezier(.45, 0, .2, 1), top .75s cubic-bezier(.45, 0, .2, 1), transform .75s cubic-bezier(.45, 0, .2, 1), filter .5s, translate .5s cubic-bezier(.3, .8, .3, 1); }
 .print[data-scene="soho"], .print[data-scene="broadway"] { --ar: 1353 / 2044; }
@@ -84,7 +85,7 @@ a { color: var(--gold); }
 .drawer-open .brand p { opacity: 0; }   /* with a card open the front print slides under them: they step aside */
 .hint { color: var(--marker) !important; font-family: var(--title) !important; font-size: 16px !important; }
 @media (min-width: 701px) and (min-height: 501px) {   /* narrow windows: the hint wraps before it reaches the front print (half a print is .331 of its height) */
-  .brand .hint { max-width: clamp(150px, calc(50vw - (100svh - 96px) * .331 - 90px), 332px); } }
+  .brand .hint { max-width: clamp(150px, calc(50vw - min(100svh - 96px, 76vw) * .331 - 90px), 332px); } }
 
 /* ── the menu: a sheet of paper from the left, a row per section ── */
 .menu { position: fixed; z-index: 9; inset: 10px auto 10px 10px; width: var(--menu); color: var(--ice); border-radius: 16px;
@@ -231,7 +232,7 @@ a { color: var(--gold); }
   .drawer { top: auto; height: 60svh; transform: translateY(105%); padding: 0 8px max(8px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
   .drawer-open .brand { opacity: 0; pointer-events: none; }
   .drawer-open .print[data-slot="center"] { --y: calc(20svh + 6px); --s: var(--s-sheet, .5); --r: 0deg; }   /* fits the 40svh above the sheet */
-  .drawer-open .print:not(.focus) { opacity: 0; }
+  .drawer-open .print:not(.focus) { opacity: 0; pointer-events: none; }
   .close { width: 44px; height: 44px; margin: 4px 2px 0 0; }
   .detail { border-radius: 18px 18px 8px 8px; min-height: 100%; padding: 20px 20px 24px; font-size: 16px; line-height: 1.6; }
   .detail::before { content: ""; display: block; width: 40px; height: 4px; margin: -8px auto 12px; border-radius: 4px; background: rgba(255, 255, 255, .35); }
