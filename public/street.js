@@ -161,7 +161,7 @@ const FW = 347, FH = 560, HORIZON = SCENES.soho.horizon;
 const SHEETS = { idle: 'img/neo-idle.webp', front: 'img/neo-front.webp', back: 'img/neo-back.webp', side: 'img/neo-side.webp', swim: 'img/neo-swim.webp',
   cling: 'img/neo-cling.webp', leap: 'img/neo-leap.webp' };
 const FRAMES = { idle: 1, swim: 6, cling: 2, leap: 1 };                  // frames per sheet; the walk sheets have 8
-const neoG = $('neo'), view = $('neoView'), sheet = $('neoSheet'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
+const neoG = $('neo'), view = $('neoView'), shadow = $('shadow'), bubble = $('bubble'), overlay = $('overlay');
 // Kaaterskill: the ground he can walk on, a U of rock around the pool — the far beach, the ledge, the rocks on the right,
 // the near bank — and a path along it, so he walks around the water instead of across it
 const GROUND = [[0, 1300], [200, 1270], [330, 1300], [520, 1350], [700, 1375], [780, 1410], [880, 1480], [960, 1560], [1000, 1650],
@@ -264,8 +264,15 @@ function draw() {
   const bw = neo.air ? Infinity : SCENES[neo.scene].w, bx = Math.min(bw - 930, Math.max(-520, neo.x - 600));   // kept inside the photo near its edges
   bubble.setAttribute('transform', `translate(${bx} ${neo.y - h * 0.92 - 1150})`);
 }
+// every pose is its own image, already loaded, and only one is shown: swapping one image's file and width at once
+// drew the old sheet squeezed to the new width for a frame, every pose in a row
+const POSES = Object.fromEntries(Object.entries(SHEETS).map(([k, u]) => [k, k === 'idle' ? $('neoSheet')
+  : el('image', { href: u, width: FW * (FRAMES[k] || 8), height: FH, display: 'none' }, view)]));
 function face(dir, flip = false) {
-  if (dir !== neo.dir) { sheet.setAttribute('href', SHEETS[dir]); sheet.setAttribute('width', FW * (FRAMES[dir] || 8)); neo.dir = dir; neo.frame = 0; }
+  if (dir !== neo.dir) {                                // frame 0 of the new pose straight away, in case a paint comes before draw()
+    POSES[neo.dir].setAttribute('display', 'none'); POSES[dir].removeAttribute('display'); neo.dir = dir; neo.frame = 0;
+    view.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
+  }
   neo.flip = flip;
 }
 function step(dx, dy, dist, h, dt) {                   // one frame of walking toward (dx, dy); returns how far he went

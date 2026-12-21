@@ -450,6 +450,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   from `scales()`), and a card slides them with `translate` (`--xn`) instead of narrowing `.desk`. Crossings went
   from 14-28 ms to 7 ms a frame, card open/close from 22-50 ms to 7-8 ms. (`will-change` layers were tried: they
   helped cards but made crossings stall.)
+- Neo flashed every pose at once when he stopped: swapping one `<image>`'s file and width together drew the old
+  8-frame sheet squeezed to one frame's width until the new file was ready. Each pose is now its own image
+  (`POSES`), shown or hidden; a pose change also starts on frame 0 at once, so he never points past a sheet's end.
 
 ---
 
