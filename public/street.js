@@ -242,26 +242,27 @@ const under = el('use', { href: '#neoView', filter: 'url(#murk)', mask: 'url(#be
 const ripplesG = el('g', { 'clip-path': 'url(#inPool)', 'aria-hidden': 'true' }, falls), ripples = el('g', { class: 'ripples' }, ripplesG);
 for (let i = 0; i < 3; i++) el('ellipse', { rx: 150, ry: 40 }, ripples);
 function draw() {
-  const h = heightAt(), w = h * FW / FH;
+  const h = heightAt(), w = h * FW / FH, W = SCENES[neo.scene].w;
+  const x = neo.air ? neo.x : Math.min(W - w / 2, Math.max(w / 2, neo.x));   // all of him inside the photo, never over its white border
   const bob = neo.water && !neo.anim ? Math.sin(performance.now() / 420) * h * 0.012 : 0;
-  view.setAttribute('x', neo.x - w / 2); view.setAttribute('y', neo.y + neo.sub * h - h + bob);
+  view.setAttribute('x', x - w / 2); view.setAttribute('y', neo.y + neo.sub * h - h + bob);
   if (neo.sub > 0) { clipRect.setAttribute('y', neo.y - 4000); clipRect.setAttribute('height', 4000 + bob * 0.3); neoG.setAttribute('clip-path', 'url(#waterline)'); }
   else neoG.removeAttribute('clip-path');
   under.style.display = neo.sub > 0 ? '' : 'none';
   if (neo.sub > 0) {                                   // what's under the water: blurred, tinted, gone by mid-thigh
     fade.setAttribute('y1', neo.y + bob * 0.3); fade.setAttribute('y2', neo.y + h * 0.4);
     deepRect.setAttribute('y', neo.y + bob * 0.3); deepRect.setAttribute('height', h * 0.45);
-    under.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
+    under.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * x} 0)` : '');
   }
   shadow.style.opacity = neo.sub > 0 || neo.wall || neo.air || neo.anim?.kind === 'hop' ? 0 : '';   // no shadow in the air
-  ripples.setAttribute('transform', `translate(${neo.x} ${neo.y}) scale(${h / 500})`);
+  ripples.setAttribute('transform', `translate(${x} ${neo.y}) scale(${h / 500})`);
   ripples.classList.toggle('on', neo.sub > 0.3); view.setAttribute('width', w); view.setAttribute('height', h);
   view.setAttribute('viewBox', `${neo.frame * FW} 0 ${FW} ${FH}`);
-  neoHit.setAttribute('x', neo.x - h * 0.13); neoHit.setAttribute('width', h * 0.26);
+  neoHit.setAttribute('x', x - h * 0.13); neoHit.setAttribute('width', h * 0.26);
   neoHit.setAttribute('y', neo.y + neo.sub * h - h * 0.9 + bob); neoHit.setAttribute('height', h * 0.88);
-  neoG.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * neo.x} 0)` : '');
-  shadow.setAttribute('cx', neo.x); shadow.setAttribute('cy', neo.y - h * 0.008); shadow.setAttribute('rx', h * 0.17); shadow.setAttribute('ry', h * 0.03);
-  const bw = neo.air ? Infinity : SCENES[neo.scene].w, bx = Math.min(bw - 930, Math.max(-520, neo.x - 600));   // kept inside the photo near its edges
+  neoG.setAttribute('transform', neo.flip ? `matrix(-1 0 0 1 ${2 * x} 0)` : '');
+  shadow.setAttribute('cx', x); shadow.setAttribute('cy', neo.y - h * 0.008); shadow.setAttribute('rx', h * 0.17); shadow.setAttribute('ry', h * 0.03);
+  const bw = neo.air ? Infinity : W, bx = Math.min(bw - 930, Math.max(-520, x - 600));   // kept inside the photo near its edges
   bubble.setAttribute('transform', `translate(${bx} ${neo.y - h * 0.92 - 1150})`);
 }
 // every pose is its own image, already loaded, and only one is shown: swapping one image's file and width at once
@@ -487,12 +488,12 @@ function climbOut(then, toward) {                     // toward: where he's head
 // [x, y (his feet), his height there, facing]. He clings wherever you click on a wall, at a size eased between its perches.
 // The first six keep their places: the stars and the near walls are picked out by number
 const BUILDINGS = [
-  { hit: [0, 280, 205, 1900], perches: [[125, 1180, 520, true], [120, 1700, 560, true]] },     // fire escapes, near left
+  { hit: [0, 280, 205, 1900], perches: [[170, 1180, 520, true], [182, 1700, 560, true]] },     // fire escapes, near left
   { hit: [205, 660, 310, 1880], perches: [[275, 930, 280, true], [278, 1350, 300, true]] },    // red brick and its cream face, left
   { hit: [515, 1180, 605, 1760], perches: [[548, 1300, 80, false]], front: true },             // the tower at the end of the street
   { hit: [755, 1055, 910, 1450], perches: [[790, 1250, 170, false], [800, 1420, 175, false]], front: true },   // the tall dark one
   { hit: [910, 845, 1100, 1330], perches: [[960, 1060, 250, false], [1000, 1280, 255, false]] },   // glass top, right
-  { hit: [1110, 110, 1333, 1880], perches: [[1160, 740, 540, false], [1170, 1380, 560, false]] }, // the corner tower, near right
+  { hit: [1110, 110, 1333, 1880], perches: [[1160, 740, 540, false], [1155, 1380, 560, false]] }, // the corner tower, near right
   { hit: [690, 1170, 755, 1800], perches: [[724, 1450, 120, false]], front: true },             // 401 Broadway, down the street
   { hit: [605, 1340, 690, 1800], perches: [[648, 1530, 100, false]], front: true },             // the dark blue top behind it
   { hit: [310, 1295, 392, 1850], perches: [[350, 1560, 200, true]] },                           // the white one with the cornice, left
@@ -509,7 +510,8 @@ const perchAt = (x, y) => {   // a click on a building: its perch nearest the cl
   if (b) {                                                // right where you clicked: his middle on the spot, inside the wall
     const [x0, y0, x1, y1] = b.hit, ps = [...b.perches].sort((p, q) => p[1] - q[1]), lo = ps[0], hi = ps.at(-1);
     const t = hi[1] === lo[1] ? 0 : Math.min(1, Math.max(0, (y - lo[1]) / (hi[1] - lo[1]))), ph = lo[2] + (hi[2] - lo[2]) * t;
-    const p = [Math.min(x1 - ph * 0.15, Math.max(x0 + ph * 0.15, x)), Math.min(y1, Math.max(y0 + ph * 0.95, y + ph * 0.5)), ph, lo[3]];
+    const W = SCENES.broadway.w, m = ph * FW / FH / 2;   // and the whole of him inside the photo
+    const p = [Math.min(W - m, x1 - ph * 0.15, Math.max(m, x0 + ph * 0.15, x)), Math.min(y1, Math.max(y0 + ph * 0.95, y + ph * 0.5)), ph, lo[3]];
     p.on = b; return p;
   }
   return y > 1760 ? sidePerch(x > SCENES.broadway.w / 2) : perchNear(x, y);

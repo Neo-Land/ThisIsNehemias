@@ -456,6 +456,8 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - Broadway: every building is climbable now, 14 of them (six new: the white one with the cornice, the grey one behind
   the billboard, the low fire escapes, the dark low front, the carved one, the white columns; plus 401 Broadway and the
   blue top). He clings right where you click, sized between the building's perches; sky goes to the nearest wall.
+- Neo never hangs over a print's white border: the near-wall perches on Broadway moved in so all of him fits, clicks
+  at a photo's edge stop where he fits, and `draw()` keeps his frame inside the photo in every scene (not mid-leap over the desk).
 
 ---
 
