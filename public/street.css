@@ -83,6 +83,8 @@ a { color: var(--gold); }
 .brand p { transition: opacity .3s; }
 .drawer-open .brand p { opacity: 0; }   /* with a card open the front print slides under them: they step aside */
 .hint { color: var(--marker) !important; font-family: var(--title) !important; font-size: 16px !important; }
+@media (min-width: 701px) and (min-height: 501px) {   /* narrow windows: the hint wraps before it reaches the front print (half a print is .331 of its height) */
+  .brand .hint { max-width: clamp(150px, calc(50vw - (100svh - 96px) * .331 - 90px), 332px); } }
 
 /* ── the menu: a sheet of paper from the left, a row per section ── */
 .menu { position: fixed; z-index: 9; inset: 10px auto 10px 10px; width: var(--menu); color: var(--ice); border-radius: 16px;

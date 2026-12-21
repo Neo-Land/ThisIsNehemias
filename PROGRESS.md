@@ -461,6 +461,10 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - Mobile audit (Dec 21): swipes, walking, swimming, climbing, cards, menu and Reduce motion all pass. Fixed a phone
   on its side (under 500px tall): captions stay on one line and shrink, the prints sit higher so none runs off the
   bottom, and the hint fits on one short line clear of them.
+- Desktop audit: a click made while Neo is mid-leap is kept (`late`) and done once he lands, instead of being dropped;
+  arrow keys and scrolling on Broadway move him in small steps again (they passed his feet where a wall is picked by his
+  middle); the hint wraps before it reaches the front print in narrow windows. Timed against the live site: no slower.
+  Still there from before: opening a card has a small hitch (a few frames up to about 40 ms).
 
 ---
 

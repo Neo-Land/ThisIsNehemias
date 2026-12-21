@@ -287,7 +287,8 @@ function step(dx, dy, dist, h, dt) {                   // one frame of walking t
 }
 // he walks to a spot in the scene he's in; `then` runs when he gets there
 function walkTo(x, y, then) {
-  if (neo.wall && !neo.anim) return climb(perchAt(x, y), then);   // up a building there's no street: he leaps to the nearest wall
+  // up a building there's no street: he leaps to the nearest wall (x, y are his feet, and a wall is picked by his middle)
+  if (neo.wall && !neo.anim) return climb(perchAt(x, y - neo.hFix / 2), then);
   [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null; neo.route = [];
   if (neo.scene === 'kaaterskill' && !neo.water && !neo.anim && !quiet) { neo.route = route([neo.x, neo.y], [neo.tx, neo.ty]); [neo.tx, neo.ty] = neo.route.shift(); }
   if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); const f = neo.arrive; neo.arrive = null; f?.(); }
@@ -296,6 +297,7 @@ const tread = () => { face('swim'); neo.frame = Math.floor(performance.now() / 1
 let last = performance.now();
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  if (late && !neo.anim && !neo.air && !crossing) { const [id, x, y] = late; late = null; if (id === focused && id === neo.scene) goTo(id, x, y); }
   if (neo.anim) animate(dt);
   else if (neo.air) air(dt);
   else {
@@ -325,8 +327,9 @@ function putIn(id) {                                   // Neo's three layers int
 }
 const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).getScreenCTM());
 const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
-let crossing = false;
+let crossing = false, late = null;                     // late: a click made while he was mid-leap, done once he lands
 function cross(to, then) {
+  late = null;
   if (to === neo.scene) { if (to !== focused) focus(to); then?.(); return; }
   if (crossing) return;
   if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); cross(to, then); }; return; }   // mid-move: once it's done
@@ -518,8 +521,8 @@ const perchAt = (x, y) => {   // a click on a building: its perch nearest the cl
 };
 const sidePerch = (right) => (right ? BUILDINGS[5] : BUILDINGS[0]).perches[1];   // low on the near building, left or right
 function climb(p, then) {
-  if (p === neo.wall) return then?.();
   const [px, py, ph] = p;
+  if (neo.wall && Math.hypot(px - neo.x, py - neo.y) < 4) return then?.();   // already there
   const done = () => { cling(p); draw(); then?.(); };
   if (quiet) return done();
   const h0 = heightAt(), d = Math.hypot(px - neo.x, py - neo.y);
@@ -583,9 +586,12 @@ function snap(id, e) {
 const open_ = (url) => window.open(url, '_blank', 'noopener');
 Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEventListener('click', (e) => {
   if (id === focused && phone.matches && snap(id, e)) return e.stopPropagation();
-  if (id !== focused || id !== neo.scene || crossing || neo.anim) return;
+  if (id !== focused) return;
   e.stopPropagation();
   const [x, y] = toPhoto(id, e);
+  if (id !== neo.scene || crossing || neo.anim) late = [id, x, y]; else goTo(id, x, y);
+}));
+function goTo(id, x, y) {
   if (id === 'broadway') return climb(perchAt(x, y));
   if (id !== 'kaaterskill') return walkTo(x, y);
   const wet = POOL_HIT(x, y);
@@ -593,7 +599,7 @@ Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEven
   else if (wet) { const s = bestShore([x, y], true); neo.swimTo = [x, y]; walkTo(...s.land, () => jumpIn(s.water)); }   // in where the walk plus the swim is shortest
   else if (neo.water) climbOut(() => walkTo(x, y), [x, y]);
   else walkTo(x, y);
-}));
+}
 // desktop: scrolling walks him up and down the street; arrow keys walk him around
 $('desk').addEventListener('wheel', (e) => {
   if (phone.matches || crossing || neo.scene !== focused) return;
@@ -773,6 +779,7 @@ desk.addEventListener('touchend', (e) => {
 desk.addEventListener('touchcancel', () => { touch = null; release(); }, { passive: true });
 // the quick way over, for phones: the prints turn at once and Neo steps in from the side, rather than walking out first
 function hop(to) {
+  late = null;
   if (to === focused && to === neo.scene) return;
   Object.assign(neo, { anim: null, air: null, water: false, sub: 0, wall: null, hFix: 0, route: [], swimTo: null, arrive: null });
   crossing = false;
