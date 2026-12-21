@@ -441,6 +441,10 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - Neo moves for everyone: the system reduced-motion setting is no longer read (with it on, he only blinked from spot
   to spot). A "Reduce motion" switch at the bottom of the menu turns the calm mode on instead (`quiet`, the `.calm`
   class on `<html>`), remembered in `localStorage`.
+- Phone audit: a swiped print swung back before sliding away (its drag offset eased out faster than the slide; the
+  `flung` class now eases it at the slide's pace). Phone prints keep the front print's width and shrink with
+  `scale()` (`--s`, worked out in `scales()`) instead of animating `width`, so a swipe no longer redraws all three
+  photos every frame: about half the frame time.
 
 ---
 

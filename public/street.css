@@ -199,12 +199,16 @@ a { color: var(--gold); }
 .print[data-scene="kaaterskill"] { --arn: .56; }
 @media (max-width: 700px) {
   :root { --drawer: 100vw; }
-  .print { height: auto; width: var(--w); padding: 6px 6px 24px;
-    transition: left .75s cubic-bezier(.45, 0, .2, 1), top .6s cubic-bezier(.45, 0, .2, 1), width .6s cubic-bezier(.45, 0, .2, 1), transform .75s, filter .5s, opacity .4s, translate .3s ease-out; }
+  /* every print keeps the front print's size and is scaled down to peek (--s, worked out in street.js), so turning
+     them is a transform the graphics chip does, not three photos redrawn at a new width every frame */
+  .print { height: auto; width: var(--wc); padding: 6px 6px 24px; --wc: min(84vw, calc((100svh - 150px) * var(--arn)));
+    transform: translate(-50%, -50%) rotate(var(--r)) scale(var(--s, 1));
+    transition: left .75s cubic-bezier(.45, 0, .2, 1), top .6s cubic-bezier(.45, 0, .2, 1), transform .75s cubic-bezier(.45, 0, .2, 1), filter .5s, opacity .4s, translate .3s ease-out; }
   .desk { touch-action: pan-y pinch-zoom; }   /* sideways drags are ours: they turn the prints */
-  .print[data-slot="center"] { --x: 50%; --y: calc(50% + 34px); --w: min(84vw, calc((100svh - 150px) * var(--arn))); --r: -0.8deg; }
-  .print[data-slot="left"] { --x: -12%; --y: calc(50% + 70px); --w: 58vw; --r: -7deg; }
-  .print[data-slot="right"] { --x: 112%; --y: calc(50% + 10px); --w: 58vw; --r: 6deg; }
+  .print.flung { transition: left .75s cubic-bezier(.45, 0, .2, 1), top .6s cubic-bezier(.45, 0, .2, 1), transform .75s cubic-bezier(.45, 0, .2, 1), filter .5s, opacity .4s, translate .75s cubic-bezier(.45, 0, .2, 1); }
+  .print[data-slot="center"] { --x: 50%; --y: calc(50% + 34px); --s: 1; --r: -0.8deg; }
+  .print[data-slot="left"] { --x: -12%; --y: calc(50% + 70px); --s: var(--s-side, .69); --r: -7deg; }   /* 58vw wide */
+  .print[data-slot="right"] { --x: 112%; --y: calc(50% + 10px); --s: var(--s-side, .69); --r: 6deg; }
   .print figcaption { bottom: 6px; font-size: 11px; }
   .drawer-open .desk { right: 0; }
   .brand { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); max-width: 92vw; --name: 22px; --gap: 9px; }
@@ -216,7 +220,7 @@ a { color: var(--gold); }
      in view walking to the sign it's about */
   .drawer { top: auto; height: 60svh; transform: translateY(105%); padding: 0 8px max(8px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
   .drawer-open .brand { opacity: 0; pointer-events: none; }
-  .drawer-open .print[data-slot="center"] { --y: calc(20svh + 6px); --w: calc((40svh - 44px) * var(--arn)); --r: 0deg; }
+  .drawer-open .print[data-slot="center"] { --y: calc(20svh + 6px); --s: var(--s-sheet, .5); --r: 0deg; }   /* fits the 40svh above the sheet */
   .drawer-open .print:not(.focus) { opacity: 0; }
   .close { width: 44px; height: 44px; margin: 4px 2px 0 0; }
   .detail { border-radius: 18px 18px 8px 8px; min-height: 100%; padding: 20px 20px 24px; font-size: 16px; line-height: 1.6; }

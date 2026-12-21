@@ -676,7 +676,16 @@ function fit() {
   Object.entries(SCENES).forEach(([id, sc]) => sceneSvg(id).setAttribute('viewBox', `0 0 ${sc.w} 2000`));   // the whole photo, phones too
   loadPhoto(focused); hint(); centre();
 }
-phone.addEventListener('change', fit); fit();
+function scales() {                                    // phones: how far each print shrinks to peek, or to sit above a card's sheet
+  Object.values(prints).forEach((p) => {
+    if (!phone.matches) { p.style.removeProperty('--s-side'); p.style.removeProperty('--s-sheet'); return; }
+    const w = p.offsetWidth, arn = parseFloat(getComputedStyle(p).getPropertyValue('--arn'));
+    p.style.setProperty('--s-side', (innerWidth * 0.58 / w).toFixed(4));
+    p.style.setProperty('--s-sheet', (((panel.offsetHeight * 2) / 3 - 44) * arn / w).toFixed(4));   // the sheet is 60svh tall
+  });
+}
+phone.addEventListener('change', () => { scales(); fit(); }); scales(); fit();
+addEventListener('resize', scales);
 // the spinning star stays up until what's on screen has arrived: the photos you can see, Neo, and the fonts
 // (all three prints, sized to the screen), Neo standing and walking, and the fonts; then, still behind it, the browser does each first-time job
 // once (the menu's blur, a card, Neo drawn over the desk) so the first click doesn't pay for it. It gives up after 8 s
@@ -728,7 +737,10 @@ desk.addEventListener('touchend', (e) => {
   if (!side) return release();
   const to = Math.abs(dx) > Math.min(60, innerWidth * 0.15) && RING[(RING.indexOf(focused) + (dx < 0 ? 1 : 2)) % 3];
   const p = prints[focused];
-  if (to) { p.style.transition = ''; hop(to); requestAnimationFrame(() => { p.style.translate = ''; }); } else release();
+  if (to) {                                            // the drag eases out at the slide's own pace, so the print never swings back first
+    p.style.transition = ''; p.classList.add('flung'); hop(to); requestAnimationFrame(() => { p.style.translate = ''; });
+    setTimeout(() => p.classList.remove('flung'), 800);
+  } else release();
 }, { passive: true });
 desk.addEventListener('touchcancel', () => { touch = null; release(); }, { passive: true });
 // the quick way over, for phones: the prints turn at once and Neo steps in from the side, rather than walking out first
