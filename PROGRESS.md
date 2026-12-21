@@ -471,6 +471,8 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - Mobile audit: on an upright tablet the prints are capped at 76vw tall, so all three show and the hint is clear; picking
   the place you're already in from the menu closes an open card; on phones the side prints hidden behind a card can't be
   tapped.
+- Desktop audit: picking another photo or a card while Neo is mid-leap is kept (`late`) and done once he lands. Before,
+  going back to the photo he'd just left brought it to the front while he landed on the other one.
 
 ---
 

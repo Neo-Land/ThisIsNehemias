@@ -297,7 +297,10 @@ const tread = () => { face('swim'); neo.frame = Math.floor(performance.now() / 1
 let last = performance.now();
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  if (late && !neo.anim && !neo.air && !crossing) { const [id, x, y] = late; late = null; if (id === focused && id === neo.scene) goTo(id, x, y); }
+  if (late && !neo.anim && !neo.air && !crossing) {
+    const l = late; late = null;
+    if (l.to) cross(l.to, l.then); else if (l[0] === focused && l[0] === neo.scene) goTo(...l);
+  }
   if (neo.anim) animate(dt);
   else if (neo.air) air(dt);
   else {
@@ -327,11 +330,11 @@ function putIn(id) {                                   // Neo's three layers int
 }
 const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).getScreenCTM());
 const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
-let crossing = false, late = null;                     // late: a click made while he was mid-leap, done once he lands
+let crossing = false, late = null;                     // late: a click (or a change of photo, { to, then }) made while he was mid-leap, done once he lands
 function cross(to, then) {
   late = null; clearTimeout(setOff);
+  if (crossing) { late = { to, then }; return; }
   if (to === neo.scene) { if (to !== focused) focus(to); then?.(); return; }
-  if (crossing) return;
   if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); cross(to, then); }; return; }   // mid-move: once it's done
   if (neo.water && !quiet) return play('rise', { dur: 0.25 }, () => { Object.assign(neo, { water: false, sub: 0, swimTo: null }); cross(to, then); });   // up out of the pool first
   crossing = true; bubble.classList.remove('on'); closeMenu();
