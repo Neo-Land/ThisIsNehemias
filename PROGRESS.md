@@ -458,6 +458,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   blue top). He clings right where you click, sized between the building's perches; sky goes to the nearest wall.
 - Neo never hangs over a print's white border: the near-wall perches on Broadway moved in so all of him fits, clicks
   at a photo's edge stop where he fits, and `draw()` keeps his frame inside the photo in every scene (not mid-leap over the desk).
+- Mobile audit (Dec 21): swipes, walking, swimming, climbing, cards, menu and Reduce motion all pass. Fixed a phone
+  on its side (under 500px tall): captions stay on one line and shrink, the prints sit higher so none runs off the
+  bottom, and the hint fits on one short line clear of them.
 
 ---
 

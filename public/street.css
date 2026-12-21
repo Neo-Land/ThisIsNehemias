@@ -28,12 +28,17 @@ a { color: var(--gold); }
 .print[data-slot="center"] { --x: 50%; --xn: 50; --y: calc(50% + 34px); --s: 1; --r: -0.6deg; z-index: 3; }
 .print[data-slot="left"] { --x: 19%; --xn: 19; --y: calc(50% + 64px); --s: var(--s-left, .78); --r: -5deg; z-index: 1; }   /* 72% of the desk tall */
 .print[data-slot="right"] { --x: 81%; --xn: 81; --y: calc(50% + 40px); --s: var(--s-right, .8); --r: 4.5deg; z-index: 2; }   /* 74% */
+@media (min-width: 701px) and (max-height: 500px) {   /* very short (a phone on its side): the side prints sit higher, so their captions stay on screen */
+  .print[data-slot="center"] { --y: calc(50% + 40px); } .print[data-slot="left"] { --y: calc(50% + 42px); } .print[data-slot="right"] { --y: calc(50% + 20px); }
+  .brand .hint { font-size: 12px !important; white-space: nowrap; } }   /* and the hint on one short line, clear of them */
 .print:not(.focus) { cursor: pointer; filter: brightness(.78) saturate(.9); }
 .print:not(.focus) .scene * { pointer-events: none; }
 @media (min-width: 701px) { .drawer-open .print { translate: calc(var(--xn) * var(--drawer) / -100) 0; } }   /* as if the desk narrowed for the card */
 @media (min-width: 701px) { .print:not(.focus):hover { filter: brightness(.95); --r: 0deg; } }   /* desktop: a side print straightens up under the mouse */
 .print svg { display: block; width: 100%; height: 100%; }
-.print figcaption { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #3a3640; font: 400 15px/1 var(--title); letter-spacing: .06em; }
+.print figcaption { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #3a3640; font: 400 15px/1 var(--title); letter-spacing: .06em;
+  white-space: nowrap; font-size: min(15px, calc((100svh - 96px) * .038)); }   /* one line, smaller on short screens
+  (a phone on its side) so it fits its print */
 
 /* Neo's layer while he's between prints: over everything on the desk */
 .overlay { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
