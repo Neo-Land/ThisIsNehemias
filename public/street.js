@@ -329,7 +329,7 @@ const toScreen = (id, x, y) => new DOMPoint(x, y).matrixTransform(sceneSvg(id).g
 const scaleOf = (id) => sceneSvg(id).getScreenCTM().a;
 let crossing = false, late = null;                     // late: a click made while he was mid-leap, done once he lands
 function cross(to, then) {
-  late = null;
+  late = null; clearTimeout(setOff);
   if (to === neo.scene) { if (to !== focused) focus(to); then?.(); return; }
   if (crossing) return;
   if (neo.anim) { const prev = neo.anim.then; neo.anim.then = () => { prev?.(); cross(to, then); }; return; }   // mid-move: once it's done
@@ -371,6 +371,7 @@ function air(dt) {                                     // the leap, in screen pi
 const RING = ['broadway', 'soho', 'kaaterskill'];       // left to right, as the prints start out
 function focus(id) {                                   // the print he's in comes to the middle; the one there takes its place
   if (id === focused) return;
+  if (current && id !== 'soho') shut();                // the cards belong to SoHo's signs: leaving it closes them
   const a = prints[id], b = prints[focused], slot = a.dataset.slot;
   if (phone.matches) {                                 // phones: a carousel, always in the same order round
     const i = RING.indexOf(id);
@@ -592,6 +593,7 @@ Object.keys(prints).forEach((id) => sceneSvg(id).querySelector('.photo').addEven
   if (id !== neo.scene || crossing || neo.anim) late = [id, x, y]; else goTo(id, x, y);
 }));
 function goTo(id, x, y) {
+  clearTimeout(setOff);                                // you've sent him somewhere else
   if (id === 'broadway') return climb(perchAt(x, y));
   if (id !== 'kaaterskill') return walkTo(x, y);
   const wet = POOL_HIT(x, y);
@@ -614,9 +616,10 @@ addEventListener('keydown', (e) => {
 function arrive(src) { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }
 
 // ── the drawer ───────────────────────────────────────────────────────────────────────────
-let current = null;
+let current = null, setOff = 0;                        // setOff: he sets off for a card's sign once the print has slid over
 function open(id, from) {
   if (!CARDS[id]) return;
+  const slides = !quiet && !document.body.classList.contains('drawer-open'); clearTimeout(setOff);
   document.querySelectorAll('.sign.on, .feat.on, .road.on').forEach((n) => n.classList.remove('on'));
   from?.classList.add('on');
   detail.innerHTML = CARDS[id]; current = id; closeMenu();
@@ -624,9 +627,15 @@ function open(id, from) {
   if (id === 'hobitual') svg.appendChild(coin); else coin.remove();
   history.replaceState(null, '', `#${id}`);
   const stand = STAND[id] || STAND[id.replace(/^proj\d$/, 'projects')];
-  if (stand) cross('soho', () => walkTo(...stand));
+  // (walking while it slides makes the browser redraw the whole print every frame, and the card stutters in)
+  const go = () => cross('soho', () => walkTo(...stand));
+  if (stand) {
+    if (slides && neo.scene === 'soho' && !crossing) { Object.assign(neo, { tx: neo.x, ty: neo.y, arrive: null, route: [] }); setOff = setTimeout(go, phone.matches ? 760 : 510); }
+    else go();
+  }
 }
 function shut() {
+  clearTimeout(setOff);
   current = null; document.body.classList.remove('drawer-open'); coin.remove();
   setTimeout(() => { if (!current) detail.innerHTML = ''; }, 520);   // the card slides out with its words still on it
   document.querySelectorAll('.sign.on, .feat.on, .road.on').forEach((n) => n.classList.remove('on'));
@@ -779,7 +788,7 @@ desk.addEventListener('touchend', (e) => {
 desk.addEventListener('touchcancel', () => { touch = null; release(); }, { passive: true });
 // the quick way over, for phones: the prints turn at once and Neo steps in from the side, rather than walking out first
 function hop(to) {
-  late = null;
+  late = null; clearTimeout(setOff);
   if (to === focused && to === neo.scene) return;
   Object.assign(neo, { anim: null, air: null, water: false, sub: 0, wall: null, hFix: 0, route: [], swimTo: null, arrive: null });
   crossing = false;

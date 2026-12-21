@@ -465,6 +465,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   arrow keys and scrolling on Broadway move him in small steps again (they passed his feet where a wall is picked by his
   middle); the hint wraps before it reaches the front print in narrow windows. Timed against the live site: no slower.
   Still there from before: opening a card has a small hitch (a few frames up to about 40 ms).
+- That hitch, fixed: Neo walking and the sign tilting while the print slid over made the browser redraw the whole print
+  every frame. Neo now sets off once the slide is done (`setOff`) and the sign tilts at once. Switching to another photo
+  also closes the open card. Tried and dropped: prints that stay still while cards slide over them.
 
 ---
 
