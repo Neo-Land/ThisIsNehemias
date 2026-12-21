@@ -286,7 +286,7 @@ function step(dx, dy, dist, h, dt) {                   // one frame of walking t
 }
 // he walks to a spot in the scene he's in; `then` runs when he gets there
 function walkTo(x, y, then) {
-  if (neo.wall && !neo.anim) return climb(perchNear(x, y), then);   // up a building there's no street: he leaps to the nearest wall
+  if (neo.wall && !neo.anim) return climb(perchAt(x, y), then);   // up a building there's no street: he leaps to the nearest wall
   [neo.tx, neo.ty] = clampTo(neo.scene, x, y); neo.arrive = then || null; neo.route = [];
   if (neo.scene === 'kaaterskill' && !neo.water && !neo.anim && !quiet) { neo.route = route([neo.x, neo.y], [neo.tx, neo.ty]); [neo.tx, neo.ty] = neo.route.shift(); }
   if (quiet) { neo.x = neo.tx; neo.y = neo.ty; draw(); const f = neo.arrive; neo.arrive = null; f?.(); }
@@ -483,19 +483,36 @@ function climbOut(then, toward) {                     // toward: where he's head
 // Each building: where a click counts (photo pixels, x0 y0 x1 y1) and the spots he can cling to: his feet, how tall he's
 // drawn there (further down the street, smaller), and which side the wall is on (the pose has it on his left, screen
 // right; on the left side of the street he's mirrored). The tower at the far end of the street is the King Kong spot.
+// every building he can climb: its outline (a box, nearest buildings first where boxes meet) and a perch or two, each
+// [x, y (his feet), his height there, facing]. He clings wherever you click on a wall, at a size eased between its perches.
+// The first six keep their places: the stars and the near walls are picked out by number
 const BUILDINGS = [
-  { hit: [0, 280, 225, 1900], perches: [[125, 1180, 520, true], [120, 1700, 560, true]] },     // fire escapes, near left
-  { hit: [225, 660, 360, 1880], perches: [[318, 930, 280, true], [318, 1350, 300, true]] },    // red brick, left
-  { hit: [515, 1180, 605, 1760], perches: [[548, 1300, 80, false]], front: true },                        // the tower at the end of the street
-  { hit: [755, 1055, 905, 1880], perches: [[790, 1280, 170, false], [792, 1560, 180, false]], front: true },   // the tall dark one
-  { hit: [905, 845, 1035, 1880], perches: [[932, 1110, 250, false], [935, 1480, 260, false]] },   // glass top, right
-  { hit: [1035, 110, 1333, 1880], perches: [[1085, 740, 540, false], [1090, 1380, 560, false]] }, // the corner tower, near right
+  { hit: [0, 280, 205, 1900], perches: [[125, 1180, 520, true], [120, 1700, 560, true]] },     // fire escapes, near left
+  { hit: [205, 660, 310, 1880], perches: [[275, 930, 280, true], [278, 1350, 300, true]] },    // red brick and its cream face, left
+  { hit: [515, 1180, 605, 1760], perches: [[548, 1300, 80, false]], front: true },             // the tower at the end of the street
+  { hit: [755, 1055, 910, 1450], perches: [[790, 1250, 170, false], [800, 1420, 175, false]], front: true },   // the tall dark one
+  { hit: [910, 845, 1100, 1330], perches: [[960, 1060, 250, false], [1000, 1280, 255, false]] },   // glass top, right
+  { hit: [1110, 110, 1333, 1880], perches: [[1160, 740, 540, false], [1170, 1380, 560, false]] }, // the corner tower, near right
+  { hit: [690, 1170, 755, 1800], perches: [[724, 1450, 120, false]], front: true },             // 401 Broadway, down the street
+  { hit: [605, 1340, 690, 1800], perches: [[648, 1530, 100, false]], front: true },             // the dark blue top behind it
+  { hit: [310, 1295, 392, 1850], perches: [[350, 1560, 200, true]] },                           // the white one with the cornice, left
+  { hit: [392, 1440, 505, 1850], perches: [[450, 1660, 150, true]] },                           // grey, behind the billboard, left
+  { hit: [1040, 1330, 1110, 1800], perches: [[1075, 1520, 320, false]] },                       // white columns, right
+  { hit: [950, 1330, 1040, 1800], perches: [[995, 1570, 260, false]] },                         // the carved one next to it
+  { hit: [850, 1450, 950, 1850], perches: [[900, 1660, 210, false]], front: true },             // dark low front, right
+  { hit: [755, 1450, 850, 1880], perches: [[800, 1690, 190, false]], front: true },             // the low ones with fire escapes
 ];
 const PERCHES = BUILDINGS.flatMap((b) => b.perches);
 const perchNear = (x, y) => PERCHES.reduce((a, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? p : a);
-const perchAt = (x, y) => {   // a click on a building: its perch nearest the click; on the street: the near wall on that side
-  const b = BUILDINGS.find(({ hit: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
-  return b ? b.perches.reduce((a, p) => Math.abs(p[1] - y) < Math.abs(a[1] - y) ? p : a) : sidePerch(x > SCENES.broadway.w / 2);
+const perchAt = (x, y) => {   // a click on a building: its perch nearest the click; on the street: the near wall on that side;
+  const b = BUILDINGS.find(({ hit: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1);   // anywhere else: the nearest wall
+  if (b) {                                                // right where you clicked: his middle on the spot, inside the wall
+    const [x0, y0, x1, y1] = b.hit, ps = [...b.perches].sort((p, q) => p[1] - q[1]), lo = ps[0], hi = ps.at(-1);
+    const t = hi[1] === lo[1] ? 0 : Math.min(1, Math.max(0, (y - lo[1]) / (hi[1] - lo[1]))), ph = lo[2] + (hi[2] - lo[2]) * t;
+    const p = [Math.min(x1 - ph * 0.15, Math.max(x0 + ph * 0.15, x)), Math.min(y1, Math.max(y0 + ph * 0.95, y + ph * 0.5)), ph, lo[3]];
+    p.on = b; return p;
+  }
+  return y > 1760 ? sidePerch(x > SCENES.broadway.w / 2) : perchNear(x, y);
 };
 const sidePerch = (right) => (right ? BUILDINGS[5] : BUILDINGS[0]).perches[1];   // low on the near building, left or right
 function climb(p, then) {

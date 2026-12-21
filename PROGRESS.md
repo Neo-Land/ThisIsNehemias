@@ -453,6 +453,9 @@ A second scene, built as a prototype on its own branch and promoted to the home 
 - Neo flashed every pose at once when he stopped: swapping one `<image>`'s file and width together drew the old
   8-frame sheet squeezed to one frame's width until the new file was ready. Each pose is now its own image
   (`POSES`), shown or hidden; a pose change also starts on frame 0 at once, so he never points past a sheet's end.
+- Broadway: every building is climbable now, 14 of them (six new: the white one with the cornice, the grey one behind
+  the billboard, the low fire escapes, the dark low front, the carved one, the white columns; plus 401 Broadway and the
+  blue top). He clings right where you click, sized between the building's perches; sky goes to the nearest wall.
 
 ---
 
