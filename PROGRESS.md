@@ -473,6 +473,7 @@ A second scene, built as a prototype on its own branch and promoted to the home 
   tapped.
 - Desktop audit: picking another photo or a card while Neo is mid-leap is kept (`late`) and done once he lands. Before,
   going back to the photo he'd just left brought it to the front while he landed on the other one.
+- **The background follows the seasons.** Soft pieces drift behind the photos, picked by the visitor's date: snow in winter, petals in spring, fireflies in summer, leaves in fall, and candy cane stripes with peppermints from Dec 19 to 26. All drawn in code (`seasons.js`, about 6 KB compressed, no images). It stops behind cards and the menu, and holds still with Reduce motion on. Tried and dropped: scenery round the edges (garland, branches, meadow), which was too much clutter.
 
 ---
 
